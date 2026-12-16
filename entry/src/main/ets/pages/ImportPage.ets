@@ -457,16 +457,23 @@ struct ImportPage {
     Stack() {
       Column() {
         // Top Nav Header
-        Row({ space: 12 }) {
+        Row({ space: 8 }) {
           Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.chevron_left'))
-              .fontSize(20)
-              .fontColor([this.palette().textPrimary])
+            Stack({ alignContent: Alignment.Center }) {
+              Row()
+                .width(40)
+                .height(40)
+                .borderRadius(20)
+                .backgroundColor(this.palette().subtleSurface)
+              SymbolGlyph($r('sys.symbol.chevron_left'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+            }
           }
           .width(48)
           .height(48)
-          .backgroundColor(this.palette().cardBg)
-          .border({ width: 0.5, color: this.palette().cardBorder })
+          .padding(0)
+          .backgroundColor(Color.Transparent)
           .accessibilityText('返回')
           .onClick(() => {
             if (!this.onBackPress()) {
@@ -487,15 +494,15 @@ struct ImportPage {
             .layoutWeight(1)
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: this.safeTopVp + 8, bottom: 10 })
+        .padding({ left: 12, right: 16, top: this.safeTopVp + 6, bottom: 8 })
 
         if (this.stage === 'source') {
-          // ==================== STAGE 1: IMPORT SOURCE (03-import.png left) ====================
           Scroll() {
-            Column({ space: 14 }) {
-              Text('选择旧验证器导出的文件、文本或二维码。')
+            Column({ space: 12 }) {
+              Text('选择旧验证器导出的文件、文本或二维码')
                 .fontSize(13)
                 .fontColor(this.palette().textSecondary)
+                .padding({ left: 4 })
                 .width('100%')
 
               if (this.hasPartialGoogleBatch) {
@@ -523,54 +530,53 @@ struct ImportPage {
                 .width('100%')
                 .padding(14)
                 .backgroundColor(this.palette().primarySoft)
-                .borderRadius(24)
+                .borderRadius(16)
               }
 
-              // 4 Source Rows in single grouped card
               Column({ space: 0 }) {
                 Row({ space: 14 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.doc_text')).fontSize(18).fontColor([this.palette().primary])
-                  }
+                  SymbolGlyph($r('sys.symbol.doc_text'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
                   Column({ space: 2 }) {
                     Text('选择备份文件').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-                    Text('支持零钥、Aegis、2FAS、Bitwarden 等').fontSize(12).fontColor(this.palette().textSecondary)
+                    Text('支持本应用、Aegis、2FAS、Bitwarden 等').fontSize(12).fontColor(this.palette().textSecondary)
                   }
                   .alignItems(HorizontalAlign.Start)
                   .layoutWeight(1)
                   SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
                 }
                 .width('100%')
-                .padding(14)
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => { this.handlePickFile(); })
 
-                Divider().color(this.palette().divider).margin({ left: 64 })
+                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.doc_text_on_doc_text')).fontSize(18).fontColor([this.palette().primary])
-                  }
+                  SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
                   Column({ space: 2 }) {
                     Text('粘贴备份文本').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-                    Text('从剪贴板读取一次，或手动粘贴').fontSize(12).fontColor(this.palette().textSecondary)
+                    Text('从剪贴板读取或手动粘贴').fontSize(12).fontColor(this.palette().textSecondary)
                   }
                   .alignItems(HorizontalAlign.Start)
                   .layoutWeight(1)
                   SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
                 }
                 .width('100%')
-                .padding(14)
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => { this.handlePasteOnce(); })
 
-                Divider().color(this.palette().divider).margin({ left: 64 })
+                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.line_viewfinder')).fontSize(18).fontColor([this.palette().primary])
-                  }
+                  SymbolGlyph($r('sys.symbol.line_viewfinder'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
                   Column({ space: 2 }) {
                     Text('扫描迁移二维码').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                     Text('支持多张 Google 迁移码连续扫描').fontSize(12).fontColor(this.palette().textSecondary)
@@ -580,16 +586,16 @@ struct ImportPage {
                   SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
                 }
                 .width('100%')
-                .padding(14)
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => { this.handleScanMigrationQr(); })
 
-                Divider().color(this.palette().divider).margin({ left: 64 })
+                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.picture')).fontSize(18).fontColor([this.palette().primary])
-                  }
+                  SymbolGlyph($r('sys.symbol.picture'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
                   Column({ space: 2 }) {
                     Text('从相册读取二维码').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                     Text('选择保存的迁移二维码图片').fontSize(12).fontColor(this.palette().textSecondary)
@@ -599,16 +605,13 @@ struct ImportPage {
                   SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
                 }
                 .width('100%')
-                .padding(14)
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => { this.handleAlbumQr(); })
               }
               .width('100%')
               .backgroundColor(this.palette().cardBg)
               .borderRadius(16)
-              .border({ width: 0.5, color: this.palette().cardBorder })
-              .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
 
-              // Inline password unlock card when encrypted backup detected
               if (this.needsPassword) {
                 Column({ space: 10 }) {
                   Text('输入备份口令以解锁')
@@ -630,7 +633,7 @@ struct ImportPage {
                       .fontSize(12)
                       .fontColor(this.palette().danger)
                   }
-                  Button(this.isBusy ? '正在解密...' : '解锁并预览')
+                  Button(this.isBusy ? '正在解密…' : '解锁并预览')
                     .width('100%')
                     .height(44)
                     .fontSize(15)
@@ -646,13 +649,11 @@ struct ImportPage {
                 .padding(16)
                 .backgroundColor(this.palette().cardBg)
                 .borderRadius(16)
-                .border({ width: 0.5, color: this.palette().cardBorder })
-              .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
               }
 
               if (this.showPasteBox) {
                 Column({ space: 10 }) {
-                  TextArea({ placeholder: '手动粘贴备份文本、JSON 或 otpauth:// 链接...', text: this.rawText })
+                  TextArea({ placeholder: '粘贴备份文本、JSON 或 otpauth:// 链接', text: this.rawText })
                     .height(110)
                     .fontColor(this.palette().textPrimary)
                     .backgroundColor(this.palette().subtleSurface)
@@ -670,25 +671,24 @@ struct ImportPage {
                 .padding(16)
                 .backgroundColor(this.palette().cardBg)
                 .borderRadius(16)
-                .border({ width: 0.5, color: this.palette().cardBorder })
-              .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
               }
             }
             .padding({ left: 16, right: 16, top: 4, bottom: this.safeBottomVp + 24 })
           }
           .align(Alignment.Top)
           .scrollBar(BarState.Off)
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .layoutWeight(1)
         } else if (this.stage === 'single_confirm' && this.singleEntry) {
-          // ==================== STAGE 2: SINGLE CONFIRM (03-import.png center) ====================
           Column({ space: 14 }) {
-            // Account Summary Card
             Row({ space: 14 }) {
               if (this.getIconRes(this.singleEntry) !== null) {
                 Image(this.getIconRes(this.singleEntry) as Resource)
                   .width(44)
                   .height(44)
                   .borderRadius(11)
+                  .clip(true)
+                  .objectFit(ImageFit.Cover)
               } else {
                 Stack({ alignContent: Alignment.Center }) {
                   Row().width(44).height(44).borderRadius(12).backgroundColor(resolveBrandVisual(this.singleEntry.issuer, this.singleEntry.accountName).accentColor)
@@ -714,10 +714,7 @@ struct ImportPage {
             .padding(16)
             .backgroundColor(this.palette().cardBg)
             .borderRadius(16)
-            .border({ width: 0.5, color: this.palette().cardBorder })
-              .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
 
-            // Details Card
             Column({ space: 14 }) {
               Row() {
                 Text('类型').fontSize(14).fontColor(this.palette().textSecondary).layoutWeight(1)
@@ -763,8 +760,6 @@ struct ImportPage {
             .padding(16)
             .backgroundColor(this.palette().cardBg)
             .borderRadius(16)
-            .border({ width: 0.5, color: this.palette().cardBorder })
-              .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
 
             if (this.singlePreviewItem && this.singlePreviewItem.status !== 'new') {
               Text(
@@ -801,7 +796,6 @@ struct ImportPage {
           .width('100%')
           .padding({ left: 16, right: 16, top: 6, bottom: this.safeBottomVp + 14 })
         } else {
-          // ==================== STAGE 3: BATCH PREVIEW (03-import.png right) ====================
           Column({ space: 12 }) {
             // Summary Pills Row
             Row({ space: 8 }) {
@@ -849,6 +843,8 @@ struct ImportPage {
                           .width(34)
                           .height(34)
                           .borderRadius(9)
+                          .clip(true)
+                          .objectFit(ImageFit.Cover)
                       } else {
                         Stack({ alignContent: Alignment.Center }) {
                           Row().width(34).height(34).borderRadius(9).backgroundColor(resolveBrandVisual(item.incoming.issuer, item.incoming.accountName).accentColor)
@@ -923,13 +919,11 @@ struct ImportPage {
             .width('100%')
             .backgroundColor(this.palette().cardBg)
             .borderRadius(16)
-            .border({ width: 0.5, color: this.palette().cardBorder })
-              .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
             .layoutWeight(1)
             .bindSheet($$this.showConflictSheet, this.ConflictDetailSheet(),
               contentSheetOptions(this.palette().cardBg))
 
-            Text('重复账号会跳过。待处理账号可点击「查看差异」决定如何导入。')
+            Text('重复账号会自动跳过；待处理项可点击「查看差异」选择处理方式。')
               .fontSize(12)
               .fontColor(this.palette().textSecondary)
               .width('100%')
@@ -937,7 +931,7 @@ struct ImportPage {
               .backgroundColor(this.palette().subtleSurface)
               .borderRadius(12)
 
-            Button(this.isBusy ? '正在导入...' : `导入 ${this.getSelectedCount()} 个账号`)
+            Button(this.isBusy ? '正在导入…' : `导入 ${this.getSelectedCount()} 个账号`)
               .width('100%')
               .height(48)
               .fontSize(16)

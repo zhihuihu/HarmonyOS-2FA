@@ -249,26 +249,18 @@ struct SettingsPage {
   @Builder
   WipeDataConfirmSheet() {
     Column({ space: 14 }) {
-      SheetHeader({ title: '清空全部本地数据？', onClose: () => { this.showWipeConfirmSheet = false; } })
+      SheetHeader({ title: '清空本地数据', onClose: () => { this.showWipeConfirmSheet = false; } })
 
-      Column({ space: 6 }) {
-        Text('• 永久删除全部验证账号（包含回收站中的账号）')
-          .fontSize(13)
-          .fontColor(this.palette().textPrimary)
-        Text('• 清除所有自定义分组与应用安全偏好设置')
-          .fontSize(13)
-          .fontColor(this.palette().textPrimary)
-        Text('• 重置本地硬件封装主密钥，操作后无法恢复')
-          .fontSize(13)
-          .fontColor(this.palette().danger)
-      }
-      .alignItems(HorizontalAlign.Start)
-      .width('100%')
-      .padding(14)
-      .backgroundColor(this.palette().dangerSoft)
-      .borderRadius(14)
+      Text('清空后将永久删除全部账号、回收站记录、分组及本地设置，操作无法撤销。')
+        .fontSize(13)
+        .fontColor(this.palette().danger)
+        .lineHeight(20)
+        .width('100%')
+        .padding(14)
+        .backgroundColor(this.palette().dangerSoft)
+        .borderRadius(12)
 
-      Button(this.isWiping ? '正在清空...' : '确认清空全部数据')
+      Button(this.isWiping ? '正在清空…' : '确认清空')
         .width('100%')
         .height(46)
         .fontSize(15)
@@ -351,59 +343,56 @@ struct SettingsPage {
 
   @Builder
   AboutSheet() {
-    Column({ space: 12 }) {
-      SheetHeader({ title: '关于零钥', onClose: () => { this.showAboutSheet = false; } })
+    Column({ space: 10 }) {
+      SheetHeader({ title: '关于', onClose: () => { this.showAboutSheet = false; } })
 
       Image($r('app.media.app_icon'))
-        .width(68)
-        .height(68)
-        .borderRadius(18)
+        .width(64)
+        .height(64)
+        .borderRadius(16)
+        .margin({ top: 4 })
 
-      Text('零钥 2FA')
+      Text('2FA密钥')
         .fontSize(18)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.palette().textPrimary)
 
-      Text('v1.0.0 · io.github.zhihuihu.zerokey')
+      Text('版本 1.0.0')
         .fontSize(12)
         .fontColor(this.palette().textSecondary)
 
-      Column({ space: 6 }) {
-        Text('• 未申请网络权限（零联网），密钥仅保存在本机。')
-          .fontSize(13)
-          .fontColor(this.palette().textPrimary)
-        Text('• HUKS 硬件主密钥 + AES-256-GCM + S4 加密本地库。')
-          .fontSize(13)
-          .fontColor(this.palette().textPrimary)
-        Text('• 兼容 Google 迁移码、Aegis、2FAS、Bitwarden、1Password。')
-          .fontSize(13)
-          .fontColor(this.palette().textPrimary)
-      }
-      .alignItems(HorizontalAlign.Start)
-      .width('100%')
-      .padding(14)
-      .backgroundColor(this.palette().subtleSurface)
-      .borderRadius(12)
+      Text('纯本地两步验证器，无网络权限，所有密钥仅保存在本机。')
+        .fontSize(13)
+        .fontColor(this.palette().textSecondary)
+        .textAlign(TextAlign.Center)
+        .lineHeight(20)
+        .padding({ left: 12, right: 12, top: 4, bottom: 4 })
     }
     .width('100%')
     .alignItems(HorizontalAlign.Center)
-    .padding({ left: 20, right: 20, top: 14, bottom: this.safeBottomVp + 22 })
+    .padding({ left: 20, right: 20, top: 14, bottom: this.safeBottomVp + 24 })
   }
 
   build() {
     Stack() {
       Column() {
-        // Header matching 04-backup.png left screen
-        Row({ space: 12 }) {
+        Row({ space: 8 }) {
           Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.chevron_left'))
-              .fontSize(20)
-              .fontColor([this.palette().textPrimary])
+            Stack({ alignContent: Alignment.Center }) {
+              Row()
+                .width(40)
+                .height(40)
+                .borderRadius(20)
+                .backgroundColor(this.palette().subtleSurface)
+              SymbolGlyph($r('sys.symbol.chevron_left'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+            }
           }
           .width(48)
           .height(48)
-          .backgroundColor(this.palette().cardBg)
-          .border({ width: 0.5, color: this.palette().cardBorder })
+          .padding(0)
+          .backgroundColor(Color.Transparent)
           .accessibilityText('返回')
           .onClick(() => {
             this.getUIContext().getRouter().back();
@@ -416,11 +405,10 @@ struct SettingsPage {
             .layoutWeight(1)
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: this.safeTopVp + 8, bottom: 10 })
+        .padding({ left: 12, right: 16, top: this.safeTopVp + 6, bottom: 8 })
 
         Scroll() {
           Column({ space: 18 }) {
-            // Section 1: 账号与数据
             Column({ space: 8 }) {
               Text('账号与数据')
                 .fontSize(13)
@@ -429,10 +417,10 @@ struct SettingsPage {
 
               Column({ space: 0 }) {
                 Row({ space: 14 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.doc_text')).fontSize(18).fontColor([this.palette().primary])
-                  }
+                  SymbolGlyph($r('sys.symbol.doc_text'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
                   Column({ space: 2 }) {
                     Text('备份与迁移').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                     Text('备份、恢复和转移账号').fontSize(12).fontColor(this.palette().textSecondary)
@@ -442,18 +430,18 @@ struct SettingsPage {
                   SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
                 }
                 .width('100%')
-                .padding(14)
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => {
                   this.getUIContext().getRouter().pushUrl({ url: 'pages/BackupHubPage' });
                 })
 
-                Divider().color(this.palette().divider).margin({ left: 64 })
+                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.folder')).fontSize(18).fontColor([this.palette().primary])
-                  }
+                  SymbolGlyph($r('sys.symbol.folder'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
                   Column({ space: 2 }) {
                     Text('分组管理').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                     Text('新建、重命名或删除账号分组').fontSize(12).fontColor(this.palette().textSecondary)
@@ -467,18 +455,18 @@ struct SettingsPage {
                   SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
                 }
                 .width('100%')
-                .padding(14)
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => { this.showGroupManagerSheet = true; })
                 .bindSheet($$this.showGroupManagerSheet, this.GroupManagerSheetBuilder(),
                   groupManagerSheetOptions(this.palette().pageBg))
 
-                Divider().color(this.palette().divider).margin({ left: 64 })
+                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.trash')).fontSize(18).fontColor([this.palette().primary])
-                  }
+                  SymbolGlyph($r('sys.symbol.trash'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
                   Column({ space: 2 }) {
                     Text('回收站').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                     Text('已删除账号保留 30 天').fontSize(12).fontColor(this.palette().textSecondary)
@@ -494,21 +482,18 @@ struct SettingsPage {
                   SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
                 }
                 .width('100%')
-                .padding(14)
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => {
                   this.getUIContext().getRouter().pushUrl({ url: 'pages/RecycleBinPage' });
                 })
               }
               .width('100%')
               .backgroundColor(this.palette().cardBg)
-              .borderRadius(20)
-              .border({ width: 0.5, color: this.palette().cardBorder })
-              .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+              .borderRadius(16)
             }
             .alignItems(HorizontalAlign.Start)
             .width('100%')
 
-            // Section 2: 隐私与安全
             Column({ space: 8 }) {
               Text('隐私与安全')
                 .fontSize(13)
@@ -517,10 +502,10 @@ struct SettingsPage {
 
               Column({ space: 0 }) {
                 Row({ space: 14 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.lock_fill')).fontSize(18).fontColor([this.palette().primary])
-                  }
+                  SymbolGlyph($r('sys.symbol.lock_fill'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
                   Column({ space: 2 }) {
                     Text('应用锁').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                     Text('使用设备的解锁方式验证身份').fontSize(12).fontColor(this.palette().textSecondary)
@@ -533,18 +518,18 @@ struct SettingsPage {
                   SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
                 }
                 .width('100%')
-                .padding(14)
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => { this.showAppLockSheet = true; })
                 .bindSheet($$this.showAppLockSheet, this.AppLockSheet(),
                   contentSheetOptions(this.palette().cardBg))
 
-                Divider().color(this.palette().divider).margin({ left: 64 })
+                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.key_shield_fill')).fontSize(18).fontColor([this.palette().primary])
-                  }
+                  SymbolGlyph($r('sys.symbol.key_shield_fill'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
                   Column({ space: 2 }) {
                     Text('敏感操作验证').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                     Text('查看密钥、二维码或明文导出前验证')
@@ -565,15 +550,15 @@ struct SettingsPage {
                     })
                 }
                 .width('100%')
-                .padding(14)
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
 
-                Divider().color(this.palette().divider).margin({ left: 64 })
+                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.eye')).fontSize(18).fontColor([this.palette().primary])
-                  }
+                  SymbolGlyph($r('sys.symbol.eye'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
                   Column({ space: 2 }) {
                     Text('验证码与剪贴板').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                     Text('隐藏验证码、清理剪贴板').fontSize(12).fontColor(this.palette().textSecondary)
@@ -583,18 +568,18 @@ struct SettingsPage {
                   SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
                 }
                 .width('100%')
-                .padding(14)
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => { this.showCodeClipboardSheet = true; })
                 .bindSheet($$this.showCodeClipboardSheet, this.CodeClipboardSheet(),
                   contentSheetOptions(this.palette().cardBg))
 
-                Divider().color(this.palette().divider).margin({ left: 64 })
+                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.eye_slash')).fontSize(18).fontColor([this.palette().primary])
-                  }
+                  SymbolGlyph($r('sys.symbol.eye_slash'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
                   Column({ space: 2 }) {
                     Text('屏幕保护').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                     Text('开启后禁止截图和录屏').fontSize(12).fontColor(this.palette().textSecondary)
@@ -608,18 +593,15 @@ struct SettingsPage {
                     .onChange((isOn: boolean) => { this.handleTogglePrivacyScreen(isOn); })
                 }
                 .width('100%')
-                .padding(14)
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
               }
               .width('100%')
               .backgroundColor(this.palette().cardBg)
-              .borderRadius(20)
-              .border({ width: 0.5, color: this.palette().cardBorder })
-              .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+              .borderRadius(16)
             }
             .alignItems(HorizontalAlign.Start)
             .width('100%')
 
-            // Section 3: 危险操作（物理隔离防误触）
             Column({ space: 8 }) {
               Text('数据重置')
                 .fontSize(13)
@@ -627,10 +609,10 @@ struct SettingsPage {
                 .padding({ left: 4 })
 
               Row({ space: 14 }) {
-                Stack({ alignContent: Alignment.Center }) {
-                  Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().dangerSoft)
-                  SymbolGlyph($r('sys.symbol.trash')).fontSize(18).fontColor([this.palette().danger])
-                }
+                SymbolGlyph($r('sys.symbol.trash'))
+                  .fontSize(20)
+                  .fontColor([this.palette().danger])
+                  .width(24)
                 Column({ space: 2 }) {
                   Text('清空本地数据').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().danger)
                   Text('永久删除全部账号、回收站与分组').fontSize(12).fontColor(this.palette().textSecondary)
@@ -640,11 +622,9 @@ struct SettingsPage {
                 SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
               }
               .width('100%')
-              .padding(14)
+              .padding({ left: 16, right: 14, top: 14, bottom: 14 })
               .backgroundColor(this.palette().cardBg)
-              .borderRadius(20)
-              .border({ width: 0.5, color: this.palette().cardBorder })
-              .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+              .borderRadius(16)
               .onClick(() => {
                 triggerSoftHaptic();
                 this.showWipeConfirmSheet = true;
@@ -655,7 +635,6 @@ struct SettingsPage {
             .alignItems(HorizontalAlign.Start)
             .width('100%')
 
-            // Section 3: 关于
             Column({ space: 8 }) {
               Text('关于')
                 .fontSize(13)
@@ -663,24 +642,22 @@ struct SettingsPage {
                 .padding({ left: 4 })
 
               Row({ space: 14 }) {
-                Stack({ alignContent: Alignment.Center }) {
-                  Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                  SymbolGlyph($r('sys.symbol.info_circle')).fontSize(18).fontColor([this.palette().primary])
-                }
+                SymbolGlyph($r('sys.symbol.info_circle'))
+                  .fontSize(20)
+                  .fontColor([this.palette().textPrimary])
+                  .width(24)
                 Column({ space: 2 }) {
-                  Text('关于零钥').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-                  Text('离线两步验证器').fontSize(12).fontColor(this.palette().textSecondary)
+                  Text('关于2FA密钥').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
+                  Text('版本 1.0.0').fontSize(12).fontColor(this.palette().textSecondary)
                 }
                 .alignItems(HorizontalAlign.Start)
                 .layoutWeight(1)
                 SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
               }
               .width('100%')
-              .padding(14)
+              .padding({ left: 16, right: 14, top: 14, bottom: 14 })
               .backgroundColor(this.palette().cardBg)
-              .borderRadius(20)
-              .border({ width: 0.5, color: this.palette().cardBorder })
-              .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+              .borderRadius(16)
               .onClick(() => { this.showAboutSheet = true; })
               .bindSheet($$this.showAboutSheet, this.AboutSheet(), contentSheetOptions(this.palette().cardBg))
             }
@@ -691,6 +668,7 @@ struct SettingsPage {
         }
         .align(Alignment.Top)
         .scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .layoutWeight(1)
       }
       .width('100%')

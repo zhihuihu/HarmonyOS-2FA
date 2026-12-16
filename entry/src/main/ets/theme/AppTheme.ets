@@ -1,4 +1,4 @@
-import { vibrator } from '@kit.SensorServiceKit';
+import { deviceInfo } from '@kit.BasicServicesKit';
 
 /**
  * Official HarmonyOS Design System unified visual tokens (Light + OLED Dark).
@@ -77,13 +77,14 @@ export function getThemePalette(isDark: boolean): ThemePalette {
   return isDark ? DARK_PALETTE : LIGHT_PALETTE;
 }
 
-export function triggerSoftHaptic(): void {
+export function supportsNumericFlip(): boolean {
   try {
-    vibrator.startVibration(
-      { type: 'preset', effectId: 'haptic.effect.soft', count: 1 },
-      { id: 0, usage: 'touch' }
-    );
+    return deviceInfo.sdkApiVersion >= 20;
   } catch {
-    // Ignore on devices without preset haptic motor
+    return false;
   }
+}
+
+export function triggerSoftHaptic(): void {
+  // Vibration intentionally disabled per user preference.
 }

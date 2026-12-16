@@ -100,7 +100,7 @@ export async function autoImportText(
   return {
     format: 'unknown',
     entries: [],
-    warnings: ['未能识别该数据格式，支持：零钥备份、otpauth://、Google迁移码、Aegis、2FAS、Bitwarden、1Password'],
+    warnings: ['未能识别该数据格式，支持：本应用备份、otpauth://、Google迁移码、Aegis、2FAS、Bitwarden、1Password'],
     requiresPassword: false
   };
 }

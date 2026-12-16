@@ -2,15 +2,15 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "ZeroKey 2FA Offline Authenticator"
+      "value": "2FA密钥 Offline Authenticator"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "ZeroKey 2FA Main Entry"
+      "value": "2FA密钥 Main Entry"
     },
     {
       "name": "EntryAbility_label",
-      "value": "ZeroKey 2FA"
+      "value": "2FA密钥"
     },
     {
       "name": "perm_biometric_reason",

@@ -117,16 +117,23 @@ struct RecycleBinPage {
   build() {
     Stack() {
       Column() {
-        Row({ space: 12 }) {
+        Row({ space: 8 }) {
           Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.chevron_left'))
-              .fontSize(20)
-              .fontColor([this.palette().textPrimary])
+            Stack({ alignContent: Alignment.Center }) {
+              Row()
+                .width(40)
+                .height(40)
+                .borderRadius(20)
+                .backgroundColor(this.palette().subtleSurface)
+              SymbolGlyph($r('sys.symbol.chevron_left'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+            }
           }
           .width(48)
           .height(48)
-          .backgroundColor(this.palette().cardBg)
-          .border({ width: 0.5, color: this.palette().cardBorder })
+          .padding(0)
+          .backgroundColor(Color.Transparent)
           .accessibilityText('返回')
           .onClick(() => { this.getUIContext().getRouter().back(); })
 
@@ -137,22 +144,19 @@ struct RecycleBinPage {
             .layoutWeight(1)
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: this.safeTopVp + 8, bottom: 10 })
+        .padding({ left: 12, right: 16, top: this.safeTopVp + 6, bottom: 8 })
 
-        Text('已删除账号保留 30 天，到期后自动永久清除。')
+        Text('已删除账号保留 30 天，到期后自动清除')
           .fontSize(13)
           .fontColor(this.palette().textSecondary)
           .width('100%')
-          .padding({ left: 16, right: 16, bottom: 12 })
+          .padding({ left: 20, right: 16, bottom: 12 })
 
         if (this.trashItems.length === 0) {
           Column({ space: 10 }) {
-            Stack({ alignContent: Alignment.Center }) {
-              Row().width(56).height(56).borderRadius(16).backgroundColor(this.palette().subtleSurface)
-              SymbolGlyph($r('sys.symbol.trash')).fontSize(24).fontColor([this.palette().textSecondary])
-            }
+            SymbolGlyph($r('sys.symbol.trash')).fontSize(32).fontColor([this.palette().textTertiary])
             Text('回收站为空').fontSize(16).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-            Text('被移除的账号会暂存于此').fontSize(13).fontColor(this.palette().textSecondary)
+            Text('移除的账号会暂存于此').fontSize(13).fontColor(this.palette().textSecondary)
           }
           .layoutWeight(1)
           .width('100%')
@@ -168,6 +172,8 @@ struct RecycleBinPage {
                       .width(36)
                       .height(36)
                       .borderRadius(10)
+                      .clip(true)
+                      .objectFit(ImageFit.Cover)
                   } else {
                     Stack({ alignContent: Alignment.Center }) {
                       Row().width(38).height(38).borderRadius(11).backgroundColor(resolveBrandVisual(item.issuer, item.accountName).accentColor)
@@ -221,15 +227,14 @@ struct RecycleBinPage {
                 .width('100%')
                 .padding(14)
                 .backgroundColor(this.palette().cardBg)
-                .borderRadius(20)
-                .border({ width: 0.5, color: this.palette().cardBorder })
-                .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+                .borderRadius(16)
               }
             }, (item: OtpAccount) => item.id)
           }
           .layoutWeight(1)
           .width('100%')
           .padding({ left: 16, right: 16, bottom: this.safeBottomVp + 20 })
+          .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           .bindSheet($$this.showPurgeConfirm, this.PurgeConfirmSheet(),
             contentSheetOptions(this.palette().cardBg))
         }

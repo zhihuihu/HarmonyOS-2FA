@@ -1,4 +1,5 @@
 import { image } from '@kit.ImageKit';
+import { curves } from '@kit.ArkUI';
 import {
   buildOtpAuthUri,
   isValidBase32,
@@ -135,6 +136,18 @@ struct AccountEditPage {
 
   private getEffectiveIconResource(): Resource | null {
     return resolveBrandIconResource(this.getEffectiveIconKey());
+  }
+
+  private getSelectedIconLabel(): string {
+    if (this.selectedIconKey === 'auto') {
+      return '自动匹配';
+    }
+    for (let i = 0; i < BUILTIN_BRAND_OPTIONS.length; i++) {
+      if (BUILTIN_BRAND_OPTIONS[i].key === this.selectedIconKey) {
+        return BUILTIN_BRAND_OPTIONS[i].label;
+      }
+    }
+    return '自定义图标';
   }
 
   private getQuickPickIcons(): BrandIconOption[] {
@@ -312,21 +325,14 @@ struct AccountEditPage {
         onClose: () => { this.showExportConfirmSheet = false; }
       })
 
-      Column({ space: 6 }) {
-        Text('导出内容包含账号密钥')
-          .fontSize(14)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.palette().warning)
-        Text('拿到密钥的人可以生成验证码。请仅在受信任的设备间使用。')
-          .fontSize(13)
-          .fontColor(this.palette().warning)
-          .lineHeight(19)
-      }
-      .alignItems(HorizontalAlign.Start)
-      .width('100%')
-      .padding(14)
-      .backgroundColor(this.palette().warningSoft)
-      .borderRadius(14)
+      Text('导出内容包含账号密钥，请勿分享给他人。')
+        .fontSize(13)
+        .fontColor(this.palette().warning)
+        .lineHeight(19)
+        .width('100%')
+        .padding(14)
+        .backgroundColor(this.palette().warningSoft)
+        .borderRadius(12)
 
       Button(this.store.getSettings().sensitiveAuthEnabled
         ? '验证身份并继续'
@@ -452,14 +458,21 @@ struct AccountEditPage {
         ForEach(this.getFilteredBrandIcons(), (opt: BrandIconOption) => {
           GridItem() {
             Column({ space: 6 }) {
-              Image(opt.resource)
-                .width(44)
-                .height(44)
-                .borderRadius(12)
-                .border({
-                  width: this.getEffectiveIconKey() === opt.key ? 2.5 : 0,
-                  color: this.palette().primary
-                })
+              Stack({ alignContent: Alignment.Center }) {
+                Image(opt.resource)
+                  .width(44)
+                  .height(44)
+                  .borderRadius(12)
+                  .clip(true)
+                  .objectFit(ImageFit.Cover)
+              }
+              .width(50)
+              .height(50)
+              .borderRadius(14)
+              .border({
+                width: 2,
+                color: this.getEffectiveIconKey() === opt.key ? this.palette().primary : Color.Transparent
+              })
               Text(opt.label)
                 .fontSize(11)
                 .fontColor(this.getEffectiveIconKey() === opt.key ? this.palette().primary : this.palette().textSecondary)
@@ -495,17 +508,23 @@ struct AccountEditPage {
   build() {
     Stack() {
       Column() {
-        // Header
-        Row({ space: 12 }) {
+        Row({ space: 8 }) {
           Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.chevron_left'))
-              .fontSize(20)
-              .fontColor([this.palette().textPrimary])
+            Stack({ alignContent: Alignment.Center }) {
+              Row()
+                .width(40)
+                .height(40)
+                .borderRadius(20)
+                .backgroundColor(this.palette().subtleSurface)
+              SymbolGlyph($r('sys.symbol.chevron_left'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+            }
           }
           .width(48)
           .height(48)
-          .backgroundColor(this.palette().cardBg)
-          .border({ width: 0.5, color: this.palette().cardBorder })
+          .padding(0)
+          .backgroundColor(Color.Transparent)
           .accessibilityText('返回')
           .onClick(() => { this.getUIContext().getRouter().back(); })
 
@@ -516,112 +535,117 @@ struct AccountEditPage {
             .layoutWeight(1)
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: this.safeTopVp + 8, bottom: 10 })
+        .padding({ left: 12, right: 16, top: this.safeTopVp + 6, bottom: 8 })
 
         Scroll() {
-          Column({ space: 14 }) {
-            // ==================== TOP EXTERNAL QUICK ICON PICKER CARD ====================
-            Column({ space: 12 }) {
+          Column({ space: 12 }) {
+            Column({ space: 10 }) {
               Row({ space: 12 }) {
                 if (this.getEffectiveIconResource() !== null) {
                   Image(this.getEffectiveIconResource() as Resource)
-                    .width(50)
-                    .height(50)
-                    .borderRadius(14)
+                    .width(40)
+                    .height(40)
+                    .borderRadius(11)
+                    .clip(true)
+                    .objectFit(ImageFit.Cover)
                 } else if (!this.issuer.trim() && !this.accountName.trim()) {
                   Stack({ alignContent: Alignment.Center }) {
                     Row()
-                      .width(50)
-                      .height(50)
-                      .borderRadius(14)
-                      .backgroundColor(this.palette().primarySoft)
+                      .width(40)
+                      .height(40)
+                      .borderRadius(11)
+                      .backgroundColor(this.palette().subtleSurface)
                     SymbolGlyph($r('sys.symbol.key_fill'))
-                      .fontSize(22)
-                      .fontColor([this.palette().primary])
+                      .fontSize(19)
+                      .fontColor([this.palette().textSecondary])
                   }
                 } else {
                   Stack({ alignContent: Alignment.Center }) {
                     Row()
-                      .width(50)
-                      .height(50)
-                      .borderRadius(14)
+                      .width(40)
+                      .height(40)
+                      .borderRadius(11)
                       .backgroundColor(resolveBrandVisual(this.issuer, this.accountName).accentColor)
                     Text(resolveBrandVisual(this.issuer, this.accountName).badgeText)
-                      .fontSize(20)
+                      .fontSize(17)
                       .fontWeight(FontWeight.Bold)
                       .fontColor('#FFFFFF')
                   }
                 }
 
-                Column({ space: 2 }) {
-                  Text('账号图标')
-                    .fontSize(15)
-                    .fontWeight(FontWeight.Bold)
-                    .fontColor(this.palette().textPrimary)
-                  Text(this.selectedIconKey === 'auto' ? '自动匹配 · 点击下方快选' : `已选定: ${this.selectedIconKey}`)
-                    .fontSize(12)
-                    .fontColor(this.palette().textSecondary)
-                    .maxLines(1)
-                    .textOverflow({ overflow: TextOverflow.Ellipsis })
-                }
-                .alignItems(HorizontalAlign.Start)
-                .layoutWeight(1)
-
-                Button('全部 ' + BUILTIN_BRAND_OPTIONS.length + ' 款')
-                  .height(44)
-                  .fontSize(12)
+                Text(this.getSelectedIconLabel())
+                  .fontSize(15)
                   .fontWeight(FontWeight.Medium)
-                  .fontColor(this.palette().primary)
-                  .backgroundColor(this.palette().primarySoft)
-                  .borderRadius(16)
-                  .padding({ left: 12, right: 12 })
-                  .onClick(() => {
-                    this.iconSearchKeyword = '';
-                    this.showIconPicker = true;
-                  })
+                  .fontColor(this.palette().textPrimary)
+                  .maxLines(1)
+                  .textOverflow({ overflow: TextOverflow.Ellipsis })
+                  .layoutWeight(1)
+
+                Row({ space: 2 }) {
+                  Text('全部图标')
+                    .fontSize(13)
+                    .fontColor(this.palette().textSecondary)
+                  SymbolGlyph($r('sys.symbol.chevron_right'))
+                    .fontSize(14)
+                    .fontColor([this.palette().textTertiary])
+                }
+                .padding({ left: 8, right: 2, top: 8, bottom: 8 })
+                .onClick(() => {
+                  this.iconSearchKeyword = '';
+                  this.showIconPicker = true;
+                })
               }
               .width('100%')
+              .alignItems(VerticalAlign.Center)
 
-              // 1-Tap Horizontal Quick-Pick Brand Icon Strip
               Scroll() {
-                Row({ space: 10 }) {
-                  // Auto chip
+                Row({ space: 8 }) {
                   Column({ space: 4 }) {
                     Stack({ alignContent: Alignment.Center }) {
                       Row()
-                        .width(40)
-                        .height(40)
-                        .borderRadius(11)
+                        .width(38)
+                        .height(38)
+                        .borderRadius(10)
                         .backgroundColor(this.selectedIconKey === 'auto' ? this.palette().primarySoft : this.palette().subtleSurface)
-                        .border({
-                          width: this.selectedIconKey === 'auto' ? 2 : 0,
-                          color: this.palette().primary
-                        })
                       Text('自动')
                         .fontSize(12)
                         .fontWeight(FontWeight.Medium)
                         .fontColor(this.selectedIconKey === 'auto' ? this.palette().primary : this.palette().textSecondary)
                     }
+                    .width(44)
+                    .height(44)
+                    .borderRadius(12)
+                    .border({
+                      width: 2,
+                      color: this.selectedIconKey === 'auto' ? this.palette().primary : Color.Transparent
+                    })
                     Text('默认')
                       .fontSize(10)
                       .fontColor(this.selectedIconKey === 'auto' ? this.palette().primary : this.palette().textTertiary)
                   }
                   .width(48)
+                  .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
                   .onClick(() => {
-                    triggerSoftHaptic();
                     this.selectedIconKey = 'auto';
                   })
 
                   ForEach(this.getQuickPickIcons(), (opt: BrandIconOption) => {
                     Column({ space: 4 }) {
-                      Image(opt.resource)
-                        .width(40)
-                        .height(40)
-                        .borderRadius(11)
-                        .border({
-                          width: this.selectedIconKey === opt.key ? 2.5 : 0,
-                          color: this.palette().primary
-                        })
+                      Stack({ alignContent: Alignment.Center }) {
+                        Image(opt.resource)
+                          .width(38)
+                          .height(38)
+                          .borderRadius(10)
+                          .clip(true)
+                          .objectFit(ImageFit.Cover)
+                      }
+                      .width(44)
+                      .height(44)
+                      .borderRadius(12)
+                      .border({
+                        width: 2,
+                        color: this.selectedIconKey === opt.key ? this.palette().primary : Color.Transparent
+                      })
                       Text(opt.label)
                         .fontSize(10)
                         .fontColor(this.selectedIconKey === opt.key ? this.palette().primary : this.palette().textSecondary)
@@ -630,8 +654,8 @@ struct AccountEditPage {
                         .textOverflow({ overflow: TextOverflow.Ellipsis })
                     }
                     .width(48)
+                    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
                     .onClick(() => {
-                      triggerSoftHaptic();
                       this.selectedIconKey = opt.key;
                       if (!this.issuer.trim()) {
                         this.issuer = opt.label;
@@ -647,19 +671,16 @@ struct AccountEditPage {
               .width('100%')
             }
             .width('100%')
-            .padding(16)
+            .padding({ left: 14, right: 14, top: 12, bottom: 12 })
             .backgroundColor(this.palette().cardBg)
-            .borderRadius(20)
-            .border({ width: 0.5, color: this.palette().cardBorder })
-            .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+            .borderRadius(16)
             .bindSheet($$this.showIconPicker, this.IconPickerSheet(),
               contentSheetOptions(this.palette().cardBg, SheetSize.LARGE))
 
-            // ==================== BASIC INFO CARD ====================
             Column({ space: 12 }) {
               Column({ space: 6 }) {
                 Text('服务名称').fontSize(12).fontColor(this.palette().textSecondary)
-                TextInput({ placeholder: '例如：GitHub、阿里云、Steam', text: this.issuer })
+                TextInput({ placeholder: '如 GitHub、阿里云', text: this.issuer })
                   .height(46)
                   .fontSize(15)
                   .fontColor(this.palette().textPrimary)
@@ -673,7 +694,7 @@ struct AccountEditPage {
 
               Column({ space: 6 }) {
                 Text('账号名称').fontSize(12).fontColor(this.palette().textSecondary)
-                TextInput({ placeholder: '例如：dev@example.com', text: this.accountName })
+                TextInput({ placeholder: '用户名或邮箱', text: this.accountName })
                   .height(46)
                   .fontSize(15)
                   .fontColor(this.palette().textPrimary)
@@ -717,7 +738,7 @@ struct AccountEditPage {
                 .width('100%')
 
                 if (!this.editingAccount || this.replacingSecret) {
-                  TextInput({ placeholder: '输入服务提供的 Base32 密钥', text: this.secretInput })
+                  TextInput({ placeholder: '输入或粘贴密钥', text: this.secretInput })
                     .type(InputType.Normal)
                     .width('100%')
                     .height(46)
@@ -736,8 +757,7 @@ struct AccountEditPage {
                       .maxLines(1)
                       .textOverflow({ overflow: TextOverflow.Ellipsis })
 
-                    Button(this.existingSecretUnlocked ? '隐藏'
-                      : this.store.getSettings().sensitiveAuthEnabled ? '验身查看' : '查看密钥')
+                    Button(this.existingSecretUnlocked ? '隐藏' : '查看密钥')
                       .height(32)
                       .fontSize(12)
                       .fontWeight(FontWeight.Medium)
@@ -798,7 +818,7 @@ struct AccountEditPage {
 
                 if (this.showInlineNewGroup) {
                   Row({ space: 8 }) {
-                    TextInput({ placeholder: '输入新分组名，如 工作 / 金融', text: this.inlineNewGroupName })
+                    TextInput({ placeholder: '输入新分组名称', text: this.inlineNewGroupName })
                       .layoutWeight(1)
                       .height(40)
                       .fontSize(14)
@@ -836,17 +856,14 @@ struct AccountEditPage {
             .width('100%')
             .padding(16)
             .backgroundColor(this.palette().cardBg)
-            .borderRadius(20)
-            .border({ width: 0.5, color: this.palette().cardBorder })
-            .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+            .borderRadius(16)
 
-            // ==================== COLLAPSIBLE ADVANCED OPTIONS (ZERO OVERFLOW!) ====================
             Column({ space: 12 }) {
               Row({ space: 12 }) {
-                Stack({ alignContent: Alignment.Center }) {
-                  Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                  SymbolGlyph($r('sys.symbol.gearshape')).fontSize(18).fontColor([this.palette().primary])
-                }
+                SymbolGlyph($r('sys.symbol.gearshape'))
+                  .fontSize(20)
+                  .fontColor([this.palette().textPrimary])
+                  .width(22)
                 Column({ space: 2 }) {
                   Text('高级选项')
                     .fontSize(15)
@@ -866,7 +883,11 @@ struct AccountEditPage {
                   .fontColor([this.palette().textTertiary])
               }
               .width('100%')
-              .onClick(() => { this.showAdvanced = !this.showAdvanced; })
+              .onClick(() => {
+                this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
+                  this.showAdvanced = !this.showAdvanced;
+                });
+              })
 
               if (this.showAdvanced) {
                 Divider().color(this.palette().divider)
@@ -984,10 +1005,9 @@ struct AccountEditPage {
                   }
                 }
 
-                // Note (Group was moved outside into main card!)
                 Column({ space: 6 }) {
                   Text('备注').fontSize(12).fontColor(this.palette().textSecondary)
-                  TextInput({ placeholder: '可选备注信息', text: this.note })
+                  TextInput({ placeholder: '备注（选填）', text: this.note })
                     .width('100%')
                     .height(42)
                     .fontSize(14)
@@ -1005,23 +1025,19 @@ struct AccountEditPage {
             .width('100%')
             .padding(16)
             .backgroundColor(this.palette().cardBg)
-            .borderRadius(20)
-            .border({ width: 0.5, color: this.palette().cardBorder })
-            .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+            .borderRadius(16)
 
-            // Single-account plaintext export actions (edit mode)
             if (this.editingAccount) {
               Row({ space: 10 }) {
                 Button() {
                   Row({ space: 6 }) {
                     SymbolGlyph($r('sys.symbol.qrcode')).fontSize(16).fontColor([this.palette().primary])
-                    Text('展示单条二维码').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.palette().primary)
+                    Text('展示二维码').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.palette().primary)
                   }
                 }
                 .layoutWeight(1)
                 .height(44)
                 .backgroundColor(this.palette().cardBg)
-                .border({ width: 0.5, color: this.palette().cardBorder })
                 .borderRadius(14)
                 .onClick(() => {
                   this.pendingExportKind = 'qr';
@@ -1031,13 +1047,12 @@ struct AccountEditPage {
                 Button() {
                   Row({ space: 6 }) {
                     SymbolGlyph($r('sys.symbol.doc_text_on_doc_text')).fontSize(16).fontColor([this.palette().primary])
-                    Text('复制单条链接').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.palette().primary)
+                    Text('复制链接').fontSize(14).fontWeight(FontWeight.Medium).fontColor(this.palette().primary)
                   }
                 }
                 .layoutWeight(1)
                 .height(44)
                 .backgroundColor(this.palette().cardBg)
-                .border({ width: 0.5, color: this.palette().cardBorder })
                 .borderRadius(14)
                 .onClick(() => {
                   this.pendingExportKind = 'uri';
@@ -1053,15 +1068,15 @@ struct AccountEditPage {
         }
         .align(Alignment.Top)
         .scrollBar(BarState.Off)
+        .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
         .layoutWeight(1)
         .bindSheet($$this.showQrSheet, this.QrPreviewSheet(),
           contentSheetOptions(this.palette().cardBg, SheetSize.FIT_CONTENT, () => {
             this.qrPixelMap = null;
           }))
 
-        // Bottom Luminous Gradient Primary Button
         Column() {
-          Button(this.isSaving ? '保存中...' : (this.editingAccount ? '保存修改' : '添加账号'))
+          Button(this.isSaving ? '保存中…' : (this.editingAccount ? '保存修改' : '添加账号'))
             .width('100%')
             .height(48)
             .fontSize(16)

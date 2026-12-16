@@ -45,7 +45,7 @@ function isValidEntry(entry: OtpEntryInput): boolean {
 export function importPlainTextBackup(data: object): ImportParseResult {
   const payload = data as ZeroKeyBackupPayload;
   if (!isZeroKeyBackupPayload(payload) || payload.version !== BACKUP_VERSION || !Array.isArray(payload.entries)) {
-    throw new Error('零钥明文备份格式无效或版本不受支持');
+    throw new Error('明文备份格式无效或版本不受支持');
   }
   for (let i = 0; i < payload.entries.length; i++) {
     if (!isValidEntry(payload.entries[i])) {

@@ -88,7 +88,7 @@ export async function importEncryptedTextBackup(
   const beginIdx = armoredText.indexOf(ZEROKEY_BACKUP_BEGIN);
   const endIdx = armoredText.indexOf(ZEROKEY_BACKUP_END);
   if (beginIdx < 0 || endIdx < 0 || endIdx <= beginIdx) {
-    throw new Error('无效的零钥加密备份文本格式');
+    throw new Error('无效的加密备份文本格式');
   }
 
   const innerB64 = armoredText

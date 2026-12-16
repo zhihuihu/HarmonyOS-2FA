@@ -2,7 +2,7 @@
   "string": [
     {
       "name": "app_name",
-      "value": "零钥 2FA"
+      "value": "2FA密钥"
     }
   ]
 }

@@ -1,4 +1,5 @@
 import { common } from '@kit.AbilityKit';
+import { curves, SymbolGlyphModifier } from '@kit.ArkUI';
 import { parseOtpAuthUri } from '@zerokey/core';
 import type { OtpAccount } from '@zerokey/core';
 import { GroupManagerView, groupManagerSheetOptions } from '../components/GroupManagerView';
@@ -32,9 +33,6 @@ struct Index {
 
   @State showAddSheet: boolean = false;
   @State showGroupManagerSheet: boolean = false;
-  @State moreTargetAccount: OtpAccount | null = null;
-  @State showMoreSheet: boolean = false;
-  @State showMoveGroupPicker: boolean = false;
   @State undoAccountId: string = '';
   @State undoAccountLabel: string = '';
   @State hiddenNewAccountTip: boolean = false;
@@ -86,11 +84,6 @@ struct Index {
     }
     if (this.showGroupManagerSheet) {
       this.showGroupManagerSheet = false;
-      return true;
-    }
-    if (this.showMoreSheet) {
-      this.showMoreSheet = false;
-      this.showMoveGroupPicker = false;
       return true;
     }
     return false;
@@ -234,7 +227,6 @@ struct Index {
   }
 
   private async moveAccountToTrashWithUndo(account: OtpAccount): Promise<void> {
-    this.showMoreSheet = false;
     await this.store.moveToTrash(account.id);
     this.undoAccountId = account.id;
     this.undoAccountLabel = account.issuer || account.accountName || '该账号';
@@ -262,101 +254,100 @@ struct Index {
     this.toast('已撤销删除');
   }
 
-  // Single unified 4-option Add Sheet (zero overlap anywhere on screen!)
   @Builder
   AddAccountSheet() {
     Column({ space: 12 }) {
       SheetHeader({ title: '添加账号', onClose: () => { this.showAddSheet = false; } })
-        .margin({ bottom: 4 })
 
-      Row({ space: 14 }) {
-        Stack({ alignContent: Alignment.Center }) {
-          Row().width(40).height(40).borderRadius(12).backgroundColor(this.palette().primarySoft)
-          SymbolGlyph($r('sys.symbol.line_viewfinder')).fontSize(20).fontColor([this.palette().primary])
+      Column({ space: 0 }) {
+        Row({ space: 14 }) {
+          SymbolGlyph($r('sys.symbol.line_viewfinder'))
+            .fontSize(21)
+            .fontColor([this.palette().textPrimary])
+            .width(24)
+          Column({ space: 2 }) {
+            Text('扫描二维码').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
+            Text('支持标准码与 Google 迁移码').fontSize(12).fontColor(this.palette().textSecondary)
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+          SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
         }
-        Column({ space: 2 }) {
-          Text('扫描二维码').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-          Text('支持标准码与 Google 迁移码').fontSize(12).fontColor(this.palette().textSecondary)
+        .width('100%')
+        .padding({ left: 14, right: 14, top: 14, bottom: 14 })
+        .onClick(() => {
+          triggerSoftHaptic();
+          this.handleScanQr();
+        })
+
+        Divider().color(this.palette().divider).margin({ left: 52, right: 14 })
+
+        Row({ space: 14 }) {
+          SymbolGlyph($r('sys.symbol.picture'))
+            .fontSize(21)
+            .fontColor([this.palette().textPrimary])
+            .width(24)
+          Text('从相册识别二维码')
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.palette().textPrimary)
+            .layoutWeight(1)
+          SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
         }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-        SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
+        .width('100%')
+        .padding({ left: 14, right: 14, top: 15, bottom: 15 })
+        .onClick(() => {
+          triggerSoftHaptic();
+          this.handleAlbumQr();
+        })
+
+        Divider().color(this.palette().divider).margin({ left: 52, right: 14 })
+
+        Row({ space: 14 }) {
+          SymbolGlyph($r('sys.symbol.keyboard'))
+            .fontSize(21)
+            .fontColor([this.palette().textPrimary])
+            .width(24)
+          Text('手动输入密钥')
+            .fontSize(15)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.palette().textPrimary)
+            .layoutWeight(1)
+          SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
+        }
+        .width('100%')
+        .padding({ left: 14, right: 14, top: 15, bottom: 15 })
+        .onClick(() => {
+          triggerSoftHaptic();
+          this.showAddSheet = false;
+          this.getUIContext().getRouter().pushUrl({ url: 'pages/AccountEditPage' });
+        })
+
+        Divider().color(this.palette().divider).margin({ left: 52, right: 14 })
+
+        Row({ space: 14 }) {
+          SymbolGlyph($r('sys.symbol.square_and_arrow_down'))
+            .fontSize(21)
+            .fontColor([this.palette().textPrimary])
+            .width(24)
+          Column({ space: 2 }) {
+            Text('导入备份').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
+            Text('从文件、文本或其他验证器导入').fontSize(12).fontColor(this.palette().textSecondary)
+          }
+          .alignItems(HorizontalAlign.Start)
+          .layoutWeight(1)
+          SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
+        }
+        .width('100%')
+        .padding({ left: 14, right: 14, top: 14, bottom: 14 })
+        .onClick(() => {
+          triggerSoftHaptic();
+          this.openImportSource();
+        })
       }
       .width('100%')
-      .padding(14)
       .backgroundColor(this.palette().subtleSurface)
       .borderRadius(16)
-      .onClick(() => {
-        triggerSoftHaptic();
-        this.handleScanQr();
-      })
-
-      Row({ space: 14 }) {
-        Stack({ alignContent: Alignment.Center }) {
-          Row().width(40).height(40).borderRadius(12).backgroundColor(this.palette().primarySoft)
-          SymbolGlyph($r('sys.symbol.picture')).fontSize(20).fontColor([this.palette().primary])
-        }
-        Column({ space: 2 }) {
-          Text('相册识别二维码').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-          Text('从手机截图读取二维码').fontSize(12).fontColor(this.palette().textSecondary)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-        SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
-      }
-      .width('100%')
-      .padding(14)
-      .backgroundColor(this.palette().subtleSurface)
-      .borderRadius(16)
-      .onClick(() => {
-        triggerSoftHaptic();
-        this.handleAlbumQr();
-      })
-
-      Row({ space: 14 }) {
-        Stack({ alignContent: Alignment.Center }) {
-          Row().width(40).height(40).borderRadius(12).backgroundColor(this.palette().primarySoft)
-          SymbolGlyph($r('sys.symbol.keyboard')).fontSize(20).fontColor([this.palette().primary])
-        }
-        Column({ space: 2 }) {
-          Text('手动输入密钥').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-          Text('自定义账号信息与品牌图标').fontSize(12).fontColor(this.palette().textSecondary)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-        SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
-      }
-      .width('100%')
-      .padding(14)
-      .backgroundColor(this.palette().subtleSurface)
-      .borderRadius(16)
-      .onClick(() => {
-        triggerSoftHaptic();
-        this.showAddSheet = false;
-        this.getUIContext().getRouter().pushUrl({ url: 'pages/AccountEditPage' });
-      })
-
-      Row({ space: 14 }) {
-        Stack({ alignContent: Alignment.Center }) {
-          Row().width(40).height(40).borderRadius(12).backgroundColor(this.palette().primarySoft)
-          SymbolGlyph($r('sys.symbol.square_and_arrow_down')).fontSize(20).fontColor([this.palette().primary])
-        }
-        Column({ space: 2 }) {
-          Text('从其他验证器导入').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-          Text('兼容 Google / Aegis / 2FAS / Bitwarden').fontSize(12).fontColor(this.palette().textSecondary)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-        SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
-      }
-      .width('100%')
-      .padding(14)
-      .backgroundColor(this.palette().subtleSurface)
-      .borderRadius(16)
-      .onClick(() => {
-        triggerSoftHaptic();
-        this.openImportSource();
-      })
     }
     .width('100%')
     .padding({ left: 20, right: 20, top: 14, bottom: this.safeBottomVp + 18 })
@@ -368,139 +359,69 @@ struct Index {
   }
 
   @Builder
-  AccountMoreSheet() {
-    Column({ space: 10 }) {
-      if (this.moreTargetAccount) {
-        SheetHeader({
-          title: this.moreTargetAccount.issuer || '未命名服务',
-          subtitle: this.moreTargetAccount.accountName || this.moreTargetAccount.groupName,
-          onClose: () => { this.showMoreSheet = false; }
+  MoveGroupSubMenu(acc: OtpAccount) {
+    Menu() {
+      ForEach(this.customGroups, (g: string) => {
+        MenuItem({
+          content: g,
+          symbolEndIcon: (acc.groupName || '默认分组') === g
+            ? new SymbolGlyphModifier($r('sys.symbol.checkmark')).fontSize(16).fontColor([this.palette().primary])
+            : undefined
         })
-          .margin({ bottom: 4 })
+          .onClick(async () => {
+            await this.store.moveAccountToGroup(acc, g);
+            this.toast(`已移动到「${g}」`);
+          })
+      }, (g: string) => g)
+    }
+  }
 
-        Row({ space: 12 }) {
-          SymbolGlyph(this.moreTargetAccount.isPinned ? $r('sys.symbol.pin_fill') : $r('sys.symbol.pin'))
-            .fontSize(19)
-            .fontColor([this.palette().primary])
-          Text(this.moreTargetAccount.isPinned ? '取消置顶' : '置顶到顶部')
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.palette().textPrimary)
-            .layoutWeight(1)
-        }
-        .width('100%')
-        .padding(14)
-        .backgroundColor(this.palette().subtleSurface)
-        .borderRadius(14)
-        .onClick(async () => {
-          const target = this.moreTargetAccount;
-          this.showMoreSheet = false;
-          if (target) {
-            triggerSoftHaptic();
-            await this.store.togglePin(target);
-          }
+  @Builder
+  AccountContextMenu(acc: OtpAccount) {
+    Menu() {
+      MenuItemGroup() {
+        MenuItem({
+          symbolStartIcon: new SymbolGlyphModifier(
+            acc.isPinned ? $r('sys.symbol.pin_fill') : $r('sys.symbol.pin')
+          ).fontSize(18).fontColor([this.palette().textPrimary]),
+          content: acc.isPinned ? '取消置顶' : '置顶到顶部'
         })
+          .onClick(async () => {
+            await this.store.togglePin(acc);
+          })
 
-        Row({ space: 12 }) {
-          SymbolGlyph($r('sys.symbol.folder'))
-            .fontSize(19)
-            .fontColor([this.palette().primary])
-          Text(`移动分组（当前：${this.moreTargetAccount.groupName || '默认分组'}）`)
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.palette().textPrimary)
-            .layoutWeight(1)
-          SymbolGlyph(this.showMoveGroupPicker ? $r('sys.symbol.chevron_down') : $r('sys.symbol.chevron_right'))
-            .fontSize(15)
-            .fontColor([this.palette().textTertiary])
-        }
-        .width('100%')
-        .padding(14)
-        .backgroundColor(this.palette().subtleSurface)
-        .borderRadius(14)
-        .onClick(() => {
-          this.showMoveGroupPicker = !this.showMoveGroupPicker;
+        MenuItem({
+          symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.folder'))
+            .fontSize(18).fontColor([this.palette().textPrimary]),
+          content: '移动分组',
+          builder: () => { this.MoveGroupSubMenu(acc); }
         })
 
-        if (this.showMoveGroupPicker) {
-          Scroll() {
-            Row({ space: 8 }) {
-              ForEach(this.customGroups, (g: string) => {
-                Text(g)
-                  .fontSize(13)
-                  .fontWeight(this.moreTargetAccount && this.moreTargetAccount.groupName === g ? FontWeight.Medium : FontWeight.Normal)
-                  .fontColor(this.moreTargetAccount && this.moreTargetAccount.groupName === g ? this.palette().onPrimary : this.palette().textPrimary)
-                  .backgroundColor(this.moreTargetAccount && this.moreTargetAccount.groupName === g ? this.palette().primary : this.palette().subtleSurface)
-                  .padding({ left: 14, right: 14, top: 8, bottom: 8 })
-                  .borderRadius(16)
-                  .onClick(async () => {
-                    const target = this.moreTargetAccount;
-                    this.showMoveGroupPicker = false;
-                    this.showMoreSheet = false;
-                    if (target) {
-                      triggerSoftHaptic();
-                      await this.store.moveAccountToGroup(target, g);
-                      this.toast(`已移动到「${g}」`);
-                    }
-                  })
-              }, (g: string) => g)
-            }
-          }
-          .scrollable(ScrollDirection.Horizontal)
-          .scrollBar(BarState.Off)
-          .align(Alignment.Start)
-          .width('100%')
-        }
-
-        Row({ space: 12 }) {
-          SymbolGlyph($r('sys.symbol.square_and_pencil'))
-            .fontSize(19)
-            .fontColor([this.palette().textPrimary])
-          Text('编辑账号、更换图标与导出')
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.palette().textPrimary)
-            .layoutWeight(1)
-        }
-        .width('100%')
-        .padding(14)
-        .backgroundColor(this.palette().subtleSurface)
-        .borderRadius(14)
-        .onClick(() => {
-          const target = this.moreTargetAccount;
-          this.showMoreSheet = false;
-          if (target) {
+        MenuItem({
+          symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.square_and_pencil'))
+            .fontSize(18).fontColor([this.palette().textPrimary]),
+          content: '编辑账号'
+        })
+          .onClick(() => {
             this.getUIContext().getRouter().pushUrl({
               url: 'pages/AccountEditPage',
-              params: { accountId: target.id }
+              params: { accountId: acc.id }
             });
-          }
-        })
+          })
+      }
 
-        Row({ space: 12 }) {
-          SymbolGlyph($r('sys.symbol.trash'))
-            .fontSize(19)
-            .fontColor([this.palette().danger])
-          Text('移入回收站')
-            .fontSize(15)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.palette().danger)
-            .layoutWeight(1)
-        }
-        .width('100%')
-        .padding(14)
-        .backgroundColor(this.palette().dangerSoft)
-        .borderRadius(14)
-        .onClick(async () => {
-          const target = this.moreTargetAccount;
-          if (target) {
-            await this.moveAccountToTrashWithUndo(target);
-          }
+      MenuItemGroup() {
+        MenuItem({
+          symbolStartIcon: new SymbolGlyphModifier($r('sys.symbol.trash'))
+            .fontSize(18).fontColor([this.palette().danger]),
+          content: '移入回收站'
         })
+          .contentFontColor(this.palette().danger)
+          .onClick(async () => {
+            await this.moveAccountToTrashWithUndo(acc);
+          })
       }
     }
-    .width('100%')
-    .padding({ left: 20, right: 20, top: 14, bottom: this.safeBottomVp + 18 })
   }
 
   @Builder
@@ -557,9 +478,7 @@ struct Index {
 
   build() {
     Stack({ alignContent: Alignment.BottomEnd }) {
-      // Seamless Normal-Flow Column (Zero Header Seam, Zero Magic Pixel Offsets!)
       Column() {
-        // 1. Clean Seamless HarmonyOS Title Bar
         Row() {
           Text('2FA')
             .fontSize(26)
@@ -569,14 +488,22 @@ struct Index {
             .layoutWeight(1)
 
           Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.gearshape'))
-              .fontSize(20)
-              .fontColor([this.palette().textPrimary])
+            Stack({ alignContent: Alignment.Center }) {
+              Row()
+                .width(40)
+                .height(40)
+                .borderRadius(20)
+                .backgroundColor(this.palette().subtleSurface)
+              SymbolGlyph($r('sys.symbol.gearshape'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+            }
           }
           .width(48)
           .height(48)
-          .backgroundColor(this.palette().cardBg)
-          .border({ width: 0.5, color: this.palette().cardBorder })
+          .padding(0)
+          .backgroundColor(Color.Transparent)
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
           .accessibilityText('设置')
           .onClick(() => {
             triggerSoftHaptic();
@@ -584,13 +511,12 @@ struct Index {
           })
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: this.safeTopVp + 8, bottom: 12 })
+        .padding({ left: 16, right: 12, top: this.safeTopVp + 6, bottom: 10 })
 
-        // 2. Main Body States
         if (this.vaultLoadState === 'loading') {
           Column({ space: 12 }) {
             LoadingProgress().width(36).height(36).color(this.palette().primary)
-            Text('正在加载...').fontSize(13).fontColor(this.palette().textSecondary)
+            Text('正在加载…').fontSize(13).fontColor(this.palette().textSecondary)
           }
           .layoutWeight(1)
           .width('100%')
@@ -692,11 +618,10 @@ struct Index {
               }
             }
             .width('100%')
-            .height(48)
-            .padding({ left: 14, right: 8 })
+            .height(44)
+            .padding({ left: 14, right: 6 })
             .backgroundColor(this.palette().cardBg)
-            .borderRadius(21)
-            .border({ width: 0.5, color: this.palette().cardBorder })
+            .borderRadius(22)
 
             // Always-visible Horizontal Group Filter Strip + Quick Group Manager pill
             Scroll() {
@@ -708,10 +633,12 @@ struct Index {
                   .backgroundColor(this.selectedGroup === ALL_GROUP_FILTER ? this.palette().primary : this.palette().cardBg)
                   .padding({ left: 14, right: 14, top: 6, bottom: 6 })
                   .borderRadius(16)
+                  .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
                   .onClick(() => {
-                    triggerSoftHaptic();
-                    this.selectedGroup = ALL_GROUP_FILTER;
-                    this.hiddenNewAccountTip = false;
+                    this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
+                      this.selectedGroup = ALL_GROUP_FILTER;
+                      this.hiddenNewAccountTip = false;
+                    });
                   })
 
                 ForEach(this.customGroups, (group: string) => {
@@ -722,10 +649,12 @@ struct Index {
                     .backgroundColor(this.selectedGroup === group ? this.palette().primary : this.palette().cardBg)
                     .padding({ left: 14, right: 14, top: 6, bottom: 6 })
                     .borderRadius(16)
+                    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
                     .onClick(() => {
-                      triggerSoftHaptic();
-                      this.selectedGroup = group;
-                      this.hiddenNewAccountTip = false;
+                      this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
+                        this.selectedGroup = group;
+                        this.hiddenNewAccountTip = false;
+                      });
                     })
                 }, (g: string) => g)
 
@@ -741,8 +670,8 @@ struct Index {
                 .padding({ left: 12, right: 12, top: 6, bottom: 6 })
                 .backgroundColor(this.palette().primarySoft)
                 .borderRadius(16)
+                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
                 .onClick(() => {
-                  triggerSoftHaptic();
                   this.showGroupManagerSheet = true;
                 })
                 .bindSheet($$this.showGroupManagerSheet, this.GroupManagerSheetBuilder(),
@@ -783,10 +712,9 @@ struct Index {
 
           if (this.getFilteredAccounts().length === 0) {
             Column({ space: 10 }) {
-              Stack({ alignContent: Alignment.Center }) {
-                Row().width(48).height(48).borderRadius(14).backgroundColor(this.palette().primarySoft)
-                SymbolGlyph($r('sys.symbol.magnifyingglass')).fontSize(20).fontColor([this.palette().primary])
-              }
+              SymbolGlyph($r('sys.symbol.magnifyingglass'))
+                .fontSize(32)
+                .fontColor([this.palette().textTertiary])
               Text('没有匹配的账号')
                 .fontSize(16)
                 .fontWeight(FontWeight.Medium)
@@ -824,61 +752,55 @@ struct Index {
             List({ space: 8, scroller: this.listScroller }) {
               ForEach(this.getFilteredAccounts(), (acc: OtpAccount) => {
                 ListItem() {
-                  OtpCard({
-                    account: acc,
-                    nowMs: this.nowMs,
-                    hideByDefault: this.hideCodesByDefault,
-                    onCopyRequest: async (code: string, label: string): Promise<boolean> => {
-                      const clearSec = this.store.getSettings().clipboardAutoClearSeconds;
-                      const ok = await this.store.transfer.copyText(code, clearSec);
-                      if (!ok) {
-                        this.toast('复制失败，请重试');
-                      } else if (clearSec > 0) {
-                        this.toast(`已复制 ${label}（${clearSec}s 后自动清理）`);
+                  Column() {
+                    OtpCard({
+                      account: acc,
+                      nowMs: this.nowMs,
+                      hideByDefault: this.hideCodesByDefault,
+                      onCopyRequest: async (code: string, _label: string): Promise<boolean> => {
+                        const clearSec = this.store.getSettings().clipboardAutoClearSeconds;
+                        const ok = await this.store.transfer.copyText(code, clearSec);
+                        if (!ok) {
+                          this.toast('复制失败，请重试');
+                        }
+                        return ok;
+                      },
+                      onStepHotp: async (target: OtpAccount): Promise<boolean> => {
+                        try {
+                          await this.store.stepHotp(target);
+                          return true;
+                        } catch {
+                          this.toast('推进计数器失败');
+                          return false;
+                        }
                       }
-                      return ok;
-                    },
-                    onMoreClick: (target: OtpAccount) => {
-                      this.moreTargetAccount = target;
-                      this.showMoveGroupPicker = false;
-                      this.showMoreSheet = true;
-                    },
-                    onStepHotp: async (target: OtpAccount): Promise<boolean> => {
-                      try {
-                        await this.store.stepHotp(target);
-                        return true;
-                      } catch {
-                        this.toast('推进计数器失败');
-                        return false;
-                      }
-                    }
+                    })
+                  }
+                  .width('100%')
+                  .bindContextMenu(this.AccountContextMenu(acc), ResponseType.LongPress, {
+                    preview: MenuPreviewMode.IMAGE,
+                    previewBorderRadius: 16
                   })
                 }
                 .swipeAction({ end: this.SwipeEndActions(acc) })
               }, (acc: OtpAccount) => `${acc.id}-${acc.updatedAt}-${acc.iconKey}-${acc.isPinned}-${acc.counter}`)
 
               ListItem() {
-                Text('轻触卡片复制 · 左滑或长按管理')
-                  .fontSize(11)
-                  .fontColor(this.palette().textTertiary)
-                  .width('100%')
-                  .textAlign(TextAlign.Center)
-                  .padding({ top: 6, bottom: this.safeBottomVp + 88 })
+                Row().height(this.safeBottomVp + 84)
               }
             }
             .layoutWeight(1)
             .width('100%')
             .padding({ left: 16, right: 16 })
             .scrollBar(BarState.Off)
+            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
           }
         }
       }
       .width('100%')
       .height('100%')
       .backgroundColor(this.palette().pageBg)
-      .bindSheet($$this.showMoreSheet, this.AccountMoreSheet(), contentSheetOptions(this.palette().cardBg))
 
-      // Single Iconic HarmonyOS Circular "+" FAB (ONLY shown when vault has accounts -> zero overlap!)
       if (this.vaultLoadState === 'ready' && this.accounts.length > 0) {
         Button({ type: ButtonType.Circle }) {
           SymbolGlyph($r('sys.symbol.plus'))
@@ -889,6 +811,7 @@ struct Index {
         .height(56)
         .backgroundColor(this.palette().primary)
         .shadow({ radius: 16, color: this.palette().primaryShadow, offsetX: 0, offsetY: 6 })
+        .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
         .margin({ right: 20, bottom: this.safeBottomVp + 20 })
         .accessibilityText('添加账号')
         .onClick(() => {

@@ -117,7 +117,7 @@ struct BackupHubPage {
     }
     const password = this.backupPassword;
     if (password.length < 8) {
-      this.toast('请设置至少 8 位独立且难猜的备份口令');
+      this.toast('请设置至少 8 位备份口令');
       return null;
     }
     if (password !== this.backupPasswordConfirm) {
@@ -302,21 +302,14 @@ struct BackupHubPage {
         onClose: () => { this.showConfirmExportSheet = false; }
       })
 
-      Column({ space: 6 }) {
-        Text('导出内容包含账号密钥')
-          .fontSize(14)
-          .fontWeight(FontWeight.Bold)
-          .fontColor(this.palette().warning)
-        Text('拿到密钥的人可以生成验证码。请仅在受信任的设备间使用。')
-          .fontSize(13)
-          .fontColor(this.palette().warning)
-          .lineHeight(19)
-      }
-      .alignItems(HorizontalAlign.Start)
-      .width('100%')
-      .padding(14)
-      .backgroundColor(this.palette().warningSoft)
-      .borderRadius(12)
+      Text('导出内容包含账号密钥，请勿分享给他人。')
+        .fontSize(13)
+        .fontColor(this.palette().warning)
+        .lineHeight(19)
+        .width('100%')
+        .padding(14)
+        .backgroundColor(this.palette().warningSoft)
+        .borderRadius(12)
 
       Text(this.exportSummaryText)
         .fontSize(13)
@@ -438,17 +431,23 @@ struct BackupHubPage {
   build() {
     Stack() {
       Column() {
-        // Header
-        Row({ space: 12 }) {
+        Row({ space: 8 }) {
           Button({ type: ButtonType.Circle }) {
-            SymbolGlyph($r('sys.symbol.chevron_left'))
-              .fontSize(20)
-              .fontColor([this.palette().textPrimary])
+            Stack({ alignContent: Alignment.Center }) {
+              Row()
+                .width(40)
+                .height(40)
+                .borderRadius(20)
+                .backgroundColor(this.palette().subtleSurface)
+              SymbolGlyph($r('sys.symbol.chevron_left'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+            }
           }
           .width(48)
           .height(48)
-          .backgroundColor(this.palette().cardBg)
-          .border({ width: 0.5, color: this.palette().cardBorder })
+          .padding(0)
+          .backgroundColor(Color.Transparent)
           .accessibilityText('返回')
           .onClick(() => {
             if (this.subPage !== 'hub') {
@@ -472,15 +471,15 @@ struct BackupHubPage {
             .layoutWeight(1)
         }
         .width('100%')
-        .padding({ left: 16, right: 16, top: this.safeTopVp + 8, bottom: 10 })
+        .padding({ left: 12, right: 16, top: this.safeTopVp + 6, bottom: 8 })
 
         if (this.subPage === 'hub') {
           Column({ space: 0 }) {
             Row({ space: 14 }) {
-              Stack({ alignContent: Alignment.Center }) {
-                Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                SymbolGlyph($r('sys.symbol.lock_fill')).fontSize(18).fontColor([this.palette().primary])
-              }
+              SymbolGlyph($r('sys.symbol.lock_fill'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+                .width(24)
               Column({ space: 2 }) {
                 Text('创建备份').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                 Text('本应用备份与恢复，支持加密或明文').fontSize(12).fontColor(this.palette().textSecondary)
@@ -490,42 +489,42 @@ struct BackupHubPage {
               SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
             }
             .width('100%')
-            .padding(14)
+            .padding({ left: 16, right: 14, top: 14, bottom: 14 })
             .onClick(() => {
               this.activeCount = this.store.getActiveAccounts().length;
               this.useEncryptedBackup = true;
               this.subPage = 'create_backup';
             })
 
-            Divider().color(this.palette().divider).margin({ left: 64 })
+            Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
             Row({ space: 14 }) {
-              Stack({ alignContent: Alignment.Center }) {
-                Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                SymbolGlyph($r('sys.symbol.square_and_arrow_down')).fontSize(18).fontColor([this.palette().primary])
-              }
+              SymbolGlyph($r('sys.symbol.square_and_arrow_down'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+                .width(24)
               Column({ space: 2 }) {
                 Text('导入备份').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-                Text('从零钥、Google、Aegis 等恢复或迁入').fontSize(12).fontColor(this.palette().textSecondary)
+                Text('从本应用、Google、Aegis 等恢复或迁入').fontSize(12).fontColor(this.palette().textSecondary)
               }
               .alignItems(HorizontalAlign.Start)
               .layoutWeight(1)
               SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
             }
             .width('100%')
-            .padding(14)
+            .padding({ left: 16, right: 14, top: 14, bottom: 14 })
             .onClick(() => {
               this.store.setImportSession({ mode: 'source', rawPayload: '', singleEntry: null });
               this.getUIContext().getRouter().pushUrl({ url: 'pages/ImportPage' });
             })
 
-            Divider().color(this.palette().divider).margin({ left: 64 })
+            Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
             Row({ space: 14 }) {
-              Stack({ alignContent: Alignment.Center }) {
-                Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                SymbolGlyph($r('sys.symbol.qrcode')).fontSize(18).fontColor([this.palette().primary])
-              }
+              SymbolGlyph($r('sys.symbol.qrcode'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+                .width(24)
               Column({ space: 2 }) {
                 Text('导出到其他验证器').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                 Text('跨软件迁移：Google 码、明文链接与 Aegis').fontSize(12).fontColor(this.palette().textSecondary)
@@ -535,43 +534,23 @@ struct BackupHubPage {
               SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
             }
             .width('100%')
-            .padding(14)
+            .padding({ left: 16, right: 14, top: 14, bottom: 14 })
             .onClick(() => {
               this.subPage = 'export_other';
             })
           }
           .backgroundColor(this.palette().cardBg)
-          .borderRadius(20)
-          .border({ width: 0.5, color: this.palette().cardBorder })
-          .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+          .borderRadius(16)
           .margin({ left: 16, right: 16, top: 6 })
         } else if (this.subPage === 'create_backup') {
           Column({ space: 14 }) {
             Scroll() {
-              Column({ space: 14 }) {
-                Row({ space: 12 }) {
-                  Stack({ alignContent: Alignment.Center }) {
-                    Row().width(40).height(40).borderRadius(11).backgroundColor(this.palette().primarySoft)
-                    SymbolGlyph($r('sys.symbol.lock_fill')).fontSize(20).fontColor([this.palette().primary])
-                  }
-                  Column({ space: 2 }) {
-                    Text(`备份 ${this.activeCount} 个账号`)
-                      .fontSize(16)
-                      .fontWeight(FontWeight.Bold)
-                      .fontColor(this.palette().textPrimary)
-                    Text(this.useEncryptedBackup ? '使用口令加密并保存到文件或文本' : '保存为零钥明文 JSON 文件')
-                      .fontSize(12)
-                      .fontColor(this.palette().textSecondary)
-                  }
-                  .alignItems(HorizontalAlign.Start)
-                  .layoutWeight(1)
-                }
-                .width('100%')
-                .padding(16)
-                .backgroundColor(this.palette().cardBg)
-                .borderRadius(20)
-                .border({ width: 0.5, color: this.palette().cardBorder })
-                .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+              Column({ space: 10 }) {
+                Text(`将备份当前 ${this.activeCount} 个账号`)
+                  .fontSize(13)
+                  .fontColor(this.palette().textSecondary)
+                  .padding({ left: 4 })
+                  .width('100%')
 
                 Column({ space: 14 }) {
                   Row({ space: 8 }) {
@@ -581,7 +560,7 @@ struct BackupHubPage {
                   .width('100%')
 
                   if (this.useEncryptedBackup) {
-                    Text('恢复时需要你设置的备份口令。请使用独立且难猜的口令（至少 8 位），并与备份文件分开保存。')
+                    Text('口令至少 8 位，恢复时必须使用，请妥善保管。')
                       .fontSize(12)
                       .fontColor(this.palette().textSecondary)
                       .lineHeight(18)
@@ -593,7 +572,7 @@ struct BackupHubPage {
                     Column({ space: 6 }) {
                       Text('备份口令').fontSize(12).fontColor(this.palette().textSecondary)
                       Row() {
-                        TextInput({ placeholder: '输入至少 8 位备份口令', text: this.backupPassword })
+                        TextInput({ placeholder: '输入至少 8 位口令', text: this.backupPassword })
                           .type(this.showPass1 ? InputType.Normal : InputType.Password)
                           .showPasswordIcon(false)
                           .layoutWeight(1)
@@ -623,7 +602,7 @@ struct BackupHubPage {
                     Column({ space: 6 }) {
                       Text('确认口令').fontSize(12).fontColor(this.palette().textSecondary)
                       Row() {
-                        TextInput({ placeholder: '再次输入备份口令', text: this.backupPasswordConfirm })
+                        TextInput({ placeholder: '再次输入口令', text: this.backupPasswordConfirm })
                           .type(this.showPass2 ? InputType.Normal : InputType.Password)
                           .showPasswordIcon(false)
                           .layoutWeight(1)
@@ -650,7 +629,7 @@ struct BackupHubPage {
                     .alignItems(HorizontalAlign.Start)
                     .width('100%')
                   } else {
-                    Text('明文备份包含账号密钥，导入时无需口令。请保存在你信任的位置。')
+                    Text('明文备份包含账号密钥，导入时无需口令，请勿分享给他人。')
                       .fontSize(13)
                       .fontColor(this.palette().warning)
                       .lineHeight(19)
@@ -663,16 +642,15 @@ struct BackupHubPage {
                 .width('100%')
                 .padding(16)
                 .backgroundColor(this.palette().cardBg)
-                .borderRadius(20)
-                .border({ width: 0.5, color: this.palette().cardBorder })
-                .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+                .borderRadius(16)
               }
               .width('100%')
             }
             .layoutWeight(1)
             .width('100%')
             .align(Alignment.Top)
-            .scrollBar(BarState.Auto)
+            .scrollBar(BarState.Off)
+            .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
 
             Button(this.isBusy ? '正在创建备份…' : this.useEncryptedBackup ? '保存加密文件' : '保存明文文件')
               .width('100%')
@@ -707,13 +685,12 @@ struct BackupHubPage {
           .width('100%')
           .padding({ left: 16, right: 16, top: 6, bottom: this.safeBottomVp + 14 })
         } else {
-          // ==================== EXPORT TO OTHER AUTHENTICATORS (04-backup.png right) ====================
           Column({ space: 0 }) {
             Row({ space: 14 }) {
-              Stack({ alignContent: Alignment.Center }) {
-                Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                SymbolGlyph($r('sys.symbol.line_viewfinder')).fontSize(18).fontColor([this.palette().primary])
-              }
+              SymbolGlyph($r('sys.symbol.line_viewfinder'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+                .width(24)
               Column({ space: 2 }) {
                 Text('Google 迁移二维码').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                 Text('使用兼容的验证器扫描').fontSize(12).fontColor(this.palette().textSecondary)
@@ -723,16 +700,16 @@ struct BackupHubPage {
               SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
             }
             .width('100%')
-            .padding(14)
+            .padding({ left: 16, right: 14, top: 14, bottom: 14 })
             .onClick(() => { this.openPlaintextExportConfirm('google_qr'); })
 
-            Divider().color(this.palette().divider).margin({ left: 64 })
+            Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
             Row({ space: 14 }) {
-              Stack({ alignContent: Alignment.Center }) {
-                Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                SymbolGlyph($r('sys.symbol.doc_text_on_doc_text')).fontSize(18).fontColor([this.palette().primary])
-              }
+              SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+                .width(24)
               Column({ space: 2 }) {
                 Text('Google 迁移链接文本').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                 Text('复制 otpauth-migration:// 文本').fontSize(12).fontColor(this.palette().textSecondary)
@@ -742,16 +719,16 @@ struct BackupHubPage {
               SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
             }
             .width('100%')
-            .padding(14)
+            .padding({ left: 16, right: 14, top: 14, bottom: 14 })
             .onClick(() => { this.openPlaintextExportConfirm('google_text'); })
 
-            Divider().color(this.palette().divider).margin({ left: 64 })
+            Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
             Row({ space: 14 }) {
-              Stack({ alignContent: Alignment.Center }) {
-                Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                SymbolGlyph($r('sys.symbol.doc_text_on_doc_text')).fontSize(18).fontColor([this.palette().primary])
-              }
+              SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+                .width(24)
               Column({ space: 2 }) {
                 Text('通用明文链接').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                 Text('复制包含密钥的 otpauth:// 链接').fontSize(12).fontColor(this.palette().textSecondary)
@@ -761,16 +738,16 @@ struct BackupHubPage {
               SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
             }
             .width('100%')
-            .padding(14)
+            .padding({ left: 16, right: 14, top: 14, bottom: 14 })
             .onClick(() => { this.openPlaintextExportConfirm('plain_uri'); })
 
-            Divider().color(this.palette().divider).margin({ left: 64 })
+            Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
 
             Row({ space: 14 }) {
-              Stack({ alignContent: Alignment.Center }) {
-                Row().width(36).height(36).borderRadius(10).backgroundColor(this.palette().primarySoft)
-                SymbolGlyph($r('sys.symbol.doc_text')).fontSize(18).fontColor([this.palette().primary])
-              }
+              SymbolGlyph($r('sys.symbol.doc_text'))
+                .fontSize(20)
+                .fontColor([this.palette().textPrimary])
+                .width(24)
               Column({ space: 2 }) {
                 Text('Aegis 兼容文件').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                 Text('保存为明文 JSON').fontSize(12).fontColor(this.palette().textSecondary)
@@ -780,13 +757,11 @@ struct BackupHubPage {
               SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
             }
             .width('100%')
-            .padding(14)
+            .padding({ left: 16, right: 14, top: 14, bottom: 14 })
             .onClick(() => { this.openPlaintextExportConfirm('aegis_json'); })
           }
           .backgroundColor(this.palette().cardBg)
-          .borderRadius(20)
-          .border({ width: 0.5, color: this.palette().cardBorder })
-          .shadow({ radius: 10, color: this.palette().cardShadow, offsetY: 2 })
+          .borderRadius(16)
           .margin({ left: 16, right: 16, top: 6 })
         }
       }

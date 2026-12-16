@@ -1,13 +1,12 @@
+import { curves } from '@kit.ArkUI';
 import { generateOtpSnapshot, resolveBrandVisual } from '@zerokey/core';
 import type { BrandVisual, OtpAccount, OtpCodeSnapshot } from '@zerokey/core';
-import { getThemePalette, ThemePalette, triggerSoftHaptic } from '../theme/AppTheme';
+import { getThemePalette, supportsNumericFlip, ThemePalette } from '../theme/AppTheme';
 import { resolveBrandIconResource } from './BrandIconResolver';
 
 /**
- * 2FAS + Ente Auth + HarmonyOS 7 flagship OTP token card:
- * - Vibrant 46x46 brand logo tile
- * - Zero cluttered row buttons (full-card tap to copy, left-swipe / long-press for actions)
- * - Sculptural 34fp spaced monospace digits + sleek circular ring timer + Ente-style last-5s next-code whisper
+ * Compact OTP account card.
+ * Tap to copy (or reveal when masked); swipe left or long-press for actions.
  */
 @Component
 export struct OtpCard {
@@ -20,14 +19,15 @@ export struct OtpCard {
 
   @State private revealed: boolean = false;
   @State private justCopied: boolean = false;
-  @State private isPressed: boolean = false;
   @State private hotpStepping: boolean = false;
+  @State private copyBounceTrigger: number = 0;
+  @State private hotpBounceTrigger: number = 0;
 
   private revealTimerId: number = -1;
   private copyTimerId: number = -1;
+  private readonly numericFlipEnabled: boolean = supportsNumericFlip();
 
   onCopyRequest: (code: string, label: string) => Promise<boolean> = async () => false;
-  onMoreClick: (account: OtpAccount) => void = () => {};
   onStepHotp: (account: OtpAccount) => Promise<boolean> = async () => false;
 
   aboutToDisappear(): void {
@@ -123,8 +123,6 @@ export struct OtpCard {
 
   private handleCardTap(): void {
     if (this.isHidden()) {
-      // Reveal for 10s WITHOUT touching clipboard (second tap copies)
-      triggerSoftHaptic();
       this.revealed = true;
       if (this.revealTimerId !== -1) {
         clearTimeout(this.revealTimerId);
@@ -143,8 +141,8 @@ export struct OtpCard {
     const label = this.account.issuer || this.account.accountName || '验证码';
     const ok = await this.onCopyRequest(liveSnap.code, label);
     if (ok) {
-      triggerSoftHaptic();
       this.justCopied = true;
+      this.copyBounceTrigger++;
       if (this.copyTimerId !== -1) {
         clearTimeout(this.copyTimerId);
       }
@@ -163,7 +161,7 @@ export struct OtpCard {
     try {
       const ok = await this.onStepHotp(this.account);
       if (ok) {
-        triggerSoftHaptic();
+        this.hotpBounceTrigger++;
       }
     } finally {
       this.hotpStepping = false;
@@ -172,15 +170,14 @@ export struct OtpCard {
 
   build() {
     Column({ space: 6 }) {
-      // Row 1: Compact 36x36 Brand Tile + Issuer/Account + Sleek Ring Timer (or HOTP Refresh)
       Row({ space: 10 }) {
         if (this.getIconResource() !== null) {
           Image(this.getIconResource() as Resource)
             .width(36)
             .height(36)
             .borderRadius(10)
+            .clip(true)
             .objectFit(ImageFit.Cover)
-            .shadow({ radius: 6, color: '#140F172A', offsetY: 2 })
         } else {
           Stack({ alignContent: Alignment.Center }) {
             Row()
@@ -188,7 +185,6 @@ export struct OtpCard {
               .height(36)
               .borderRadius(10)
               .backgroundColor(this.getVisual().accentColor)
-              .shadow({ radius: 6, color: '#1A0F172A', offsetY: 2 })
             Text(this.getVisual().badgeText)
               .fontSize(this.getVisual().badgeText.length > 2 ? 11 : 15)
               .fontWeight(FontWeight.Bold)
@@ -225,17 +221,21 @@ export struct OtpCard {
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
 
-        // Right-aligned Ring Countdown or HOTP Next Circle
         if (this.account.type === 'HOTP') {
           if (!this.isHidden()) {
             Button({ type: ButtonType.Circle }) {
               SymbolGlyph($r('sys.symbol.arrow_clockwise'))
                 .fontSize(15)
                 .fontColor([this.palette().primary])
+                .symbolEffect(
+                  new BounceSymbolEffect(EffectScope.WHOLE, EffectDirection.UP),
+                  this.hotpBounceTrigger
+                )
             }
-            .width(30)
-            .height(30)
+            .width(32)
+            .height(32)
             .backgroundColor(this.palette().primarySoft)
+            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
             .enabled(!this.hotpStepping)
             .accessibilityText(`生成下一码，${this.account.issuer || this.account.accountName}`)
             .onClick(() => {
@@ -253,18 +253,22 @@ export struct OtpCard {
               .height(28)
               .color(this.getTimerColor())
               .backgroundColor(this.palette().subtleSurface)
-              .style({ strokeWidth: 2.5 })
+              .style({ strokeWidth: 2.5, enableSmoothEffect: true })
             Text(`${this.getSnapshot().remainingSeconds}`)
               .fontSize(10)
               .fontWeight(FontWeight.Bold)
               .fontColor(this.getTimerColor())
+              .contentTransition(
+                this.numericFlipEnabled
+                  ? new NumericTextTransition({ flipDirection: FlipDirection.DOWN, enableBlur: false })
+                  : undefined
+              )
           }
         }
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
-      // Row 2: Compact Crisp Monospace Digits + Instant Copy Pill / Next-Code Whisper
       Row() {
         Text(this.isHidden() ? this.getMaskedCode() : this.getSpacedCode())
           .fontSize(this.account.digits >= 8 ? 23 : 27)
@@ -272,6 +276,11 @@ export struct OtpCard {
           .fontColor(this.isUrgent() && !this.isHidden() ? this.palette().danger : this.palette().textPrimary)
           .letterSpacing(1.4)
           .fontFeature('"tnum" on')
+          .contentTransition(
+            this.numericFlipEnabled && !this.isHidden()
+              ? new NumericTextTransition({ flipDirection: FlipDirection.UP, enableBlur: true })
+              : undefined
+          )
           .layoutWeight(1)
 
         if (this.justCopied) {
@@ -279,6 +288,10 @@ export struct OtpCard {
             SymbolGlyph($r('sys.symbol.checkmark'))
               .fontSize(12)
               .fontColor([this.palette().success])
+              .symbolEffect(
+                new BounceSymbolEffect(EffectScope.WHOLE, EffectDirection.UP),
+                this.copyBounceTrigger
+              )
             Text('已复制')
               .fontSize(11)
               .fontWeight(FontWeight.Medium)
@@ -287,7 +300,12 @@ export struct OtpCard {
           .padding({ left: 8, right: 9, top: 4, bottom: 4 })
           .backgroundColor(this.palette().successSoft)
           .borderRadius(12)
-          .transition(TransitionEffect.OPACITY.animation({ duration: 160 }))
+          .transition(
+            TransitionEffect.asymmetric(
+              TransitionEffect.OPACITY.combine(TransitionEffect.scale({ x: 0.85, y: 0.85 })),
+              TransitionEffect.OPACITY
+            ).animation({ curve: curves.springMotion() })
+          )
         } else if (this.isHidden()) {
           Row({ space: 4 }) {
             SymbolGlyph($r('sys.symbol.eye'))
@@ -313,6 +331,7 @@ export struct OtpCard {
               .fontFeature('"tnum" on')
           }
           .alignItems(VerticalAlign.Center)
+          .transition(TransitionEffect.OPACITY.animation({ duration: 180 }))
         } else if (this.hideByDefault && this.revealed) {
           Text('再点复制')
             .fontSize(11)
@@ -326,26 +345,9 @@ export struct OtpCard {
     .padding({ left: 14, right: 14, top: 10, bottom: 10 })
     .backgroundColor(this.palette().cardBg)
     .borderRadius(16)
-    .border({ width: 0.5, color: this.palette().cardBorder })
-    .shadow({ radius: 8, color: this.palette().cardShadow, offsetX: 0, offsetY: 2 })
-    .scale({ x: this.isPressed ? 0.975 : 1, y: this.isPressed ? 0.975 : 1 })
-    .animation({ duration: 130, curve: Curve.FastOutSlowIn })
-    .onTouch((event: TouchEvent) => {
-      if (event.type === TouchType.Down) {
-        this.isPressed = true;
-      } else if (event.type === TouchType.Up || event.type === TouchType.Cancel) {
-        this.isPressed = false;
-      }
-    })
+    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.97 })
     .onClick(() => {
       this.handleCardTap();
     })
-    .gesture(
-      LongPressGesture({ repeat: false, duration: 420 })
-        .onAction(() => {
-          triggerSoftHaptic();
-          this.onMoreClick(this.account);
-        })
-    )
   }
 }
