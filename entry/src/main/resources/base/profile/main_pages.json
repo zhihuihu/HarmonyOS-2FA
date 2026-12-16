@@ -1,0 +1,10 @@
+{
+  "src": [
+    "pages/Index",
+    "pages/AccountEditPage",
+    "pages/ImportPage",
+    "pages/SettingsPage",
+    "pages/BackupHubPage",
+    "pages/RecycleBinPage"
+  ]
+}

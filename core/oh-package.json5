@@ -1,0 +1,9 @@
+{
+  "name": "@zerokey/core",
+  "version": "1.0.0",
+  "description": "ZeroKey 2FA pure ArkTS core engine (TOTP/HOTP/Steam, Protobuf migration, mainstream adapters)",
+  "main": "Index.ets",
+  "author": "zhihuihu",
+  "license": "MIT",
+  "dependencies": {}
+}

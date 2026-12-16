@@ -1,0 +1,11 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "ZeroKey 2FA HarmonyOS main entry HAP",
+  "main": "",
+  "author": "zhihuihu",
+  "license": "MIT",
+  "dependencies": {
+    "@zerokey/core": "file:../core"
+  }
+}

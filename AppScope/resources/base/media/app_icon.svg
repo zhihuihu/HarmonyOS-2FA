@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bgWhite" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="72%" stop-color="#F8FAFF"/>
+      <stop offset="100%" stop-color="#EEF4FF"/>
+    </linearGradient>
+    <linearGradient id="shieldBlue" x1="12%" y1="6%" x2="88%" y2="94%">
+      <stop offset="0%" stop-color="#2B7AFF"/>
+      <stop offset="52%" stop-color="#0A59F7"/>
+      <stop offset="100%" stop-color="#1E40AF"/>
+    </linearGradient>
+    <linearGradient id="shieldHighlight" x1="15%" y1="5%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#93C5FD" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#60A5FA" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0.2"/>
+    </linearGradient>
+    <linearGradient id="keyWhite" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#E6F0FF"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Clean pure white full-bleed canvas -->
+  <rect width="1024" height="1024" fill="url(#bgWhite)"/>
+
+  <!-- Soft sapphire cast shadow under shield -->
+  <path d="M512 214 L772 312 C784 316 792 328 792 341 V524 C792 694 674 814 522 862 C515 864 509 864 502 862 C350 814 232 694 232 524 V341 C232 328 240 316 252 312 Z"
+        fill="#0A59F7" fill-opacity="0.14"/>
+
+  <!-- Sculpted Sapphire Crystal Shield (same silhouette) -->
+  <path d="M512 184 L772 282 C784 286 792 298 792 311 V504 C792 674 674 794 522 842 C515 844 509 844 502 842 C350 794 232 674 232 504 V311 C232 298 240 286 252 282 Z"
+        fill="url(#shieldBlue)" stroke="url(#shieldHighlight)" stroke-width="14" stroke-linejoin="round"/>
+
+  <!-- Subtle inner glass bevel -->
+  <path d="M512 216 L750 306 V498 C750 646 650 752 512 798 C374 752 274 646 274 498 V306 Z"
+        fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="5"/>
+
+  <!-- Key Cast Shadow -->
+  <circle cx="512" cy="456" r="96" fill="none" stroke="#08246B" stroke-opacity="0.24" stroke-width="46"/>
+  <path d="M512 552 V710 M512 626 H590" fill="none" stroke="#08246B" stroke-opacity="0.24" stroke-width="46" stroke-linecap="round"/>
+
+  <!-- Sculpted Pure-White Key Emblem (exact same style) -->
+  <circle cx="512" cy="442" r="96" fill="none" stroke="url(#keyWhite)" stroke-width="46"/>
+  <circle cx="512" cy="442" r="32" fill="#7DD3FC"/>
+  <path d="M512 538 V696" fill="none" stroke="url(#keyWhite)" stroke-width="46" stroke-linecap="round"/>
+  <path d="M512 612 H590" fill="none" stroke="url(#keyWhite)" stroke-width="42" stroke-linecap="round"/>
+  <path d="M512 676 H566" fill="none" stroke="#BAE6FD" stroke-width="36" stroke-linecap="round"/>
+</svg>

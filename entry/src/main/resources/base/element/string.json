@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "ZeroKey 2FA Offline Authenticator"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "ZeroKey 2FA Main Entry"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "ZeroKey 2FA"
+    },
+    {
+      "name": "perm_biometric_reason",
+      "value": "Used to unlock your local 2FA vault with face or fingerprint authentication."
+    }
+  ]
+}

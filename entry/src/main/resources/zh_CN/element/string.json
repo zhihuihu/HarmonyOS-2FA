@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "零钥 2FA 纯本地离线两步验证器"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "零钥 2FA 主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "零钥 2FA"
+    },
+    {
+      "name": "perm_biometric_reason",
+      "value": "用于通过人脸或指纹解锁本地 2FA 密钥库，保护您的账号安全。"
+    }
+  ]
+}

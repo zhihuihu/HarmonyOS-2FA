@@ -1,0 +1,26 @@
+# HarmonyOS / DevEco Studio
+.hvigor/
+.idea/
+.sign/
+build/
+**/build/
+oh_modules/
+**/oh_modules/
+local.properties
+*.hap
+*.hsp
+*.har
+*.app
+*.p12
+*.p7b
+*.cer
+*.csr
+
+# Temporary design mockups / archives
+design/
+
+# Node / local test artifacts
+node_modules/
+coverage/
+.DS_Store
+Thumbs.db
