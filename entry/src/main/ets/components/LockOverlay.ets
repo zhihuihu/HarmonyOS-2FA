@@ -15,7 +15,7 @@ export struct LockOverlay {
   private async handleUnlock(): Promise<void> {
     this.store.beginExternalSystemFlow();
     try {
-      const outcome = await this.store.auth.authenticateDetailed('验证身份以解锁2FA密钥');
+      const outcome = await this.store.auth.authenticateDetailed('验证身份以解锁玄匣2FA');
       if (outcome === 'success') {
         AppStorage.setOrCreate<boolean>('isVaultLocked', false);
       } else if (outcome === 'no_credential') {
@@ -40,7 +40,7 @@ export struct LockOverlay {
           .height(76)
           .borderRadius(20)
 
-        Text('2FA密钥已锁定')
+        Text('玄匣2FA已锁定')
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.palette().textPrimary)

@@ -74,7 +74,7 @@ export class AuthService {
     });
   }
 
-  async authenticate(title: string = '验证身份以解锁2FA密钥'): Promise<boolean> {
+  async authenticate(title: string = '验证身份以解锁玄匣2FA'): Promise<boolean> {
     const outcome = await this.authenticateDetailed(title);
     return outcome === 'success';
   }

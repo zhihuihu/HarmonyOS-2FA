@@ -2,15 +2,15 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "2FA密钥纯本地离线两步验证器"
+      "value": "玄匣2FA纯本地离线两步验证器"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "2FA密钥主入口"
+      "value": "玄匣2FA主入口"
     },
     {
       "name": "EntryAbility_label",
-      "value": "2FA密钥"
+      "value": "玄匣2FA"
     },
     {
       "name": "perm_biometric_reason",

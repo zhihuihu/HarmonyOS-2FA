@@ -352,7 +352,7 @@ struct SettingsPage {
         .borderRadius(16)
         .margin({ top: 4 })
 
-      Text('2FA密钥')
+      Text('玄匣2FA')
         .fontSize(18)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.palette().textPrimary)
@@ -647,7 +647,7 @@ struct SettingsPage {
                   .fontColor([this.palette().textPrimary])
                   .width(24)
                 Column({ space: 2 }) {
-                  Text('关于2FA密钥').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
+                  Text('关于玄匣2FA').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                   Text('版本 1.0.0').fontSize(12).fontColor(this.palette().textSecondary)
                 }
                 .alignItems(HorizontalAlign.Start)

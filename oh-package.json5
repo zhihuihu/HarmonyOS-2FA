@@ -1,6 +1,6 @@
 {
   "modelVersion": "5.0.0",
-  "description": "2FA密钥 - 纯血鸿蒙离线两步验证器",
+  "description": "玄匣2FA - 纯血鸿蒙离线两步验证器",
   "dependencies": {},
   "devDependencies": {
     "@ohos/hypium": "1.0.19"

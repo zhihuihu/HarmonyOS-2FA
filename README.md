@@ -1,8 +1,8 @@
-# 2FA密钥
+# 玄匣2FA
 
 专为纯血鸿蒙（HarmonyOS 5 / 6 / 7，API 12+）打造的**零联网、纯本地离线**两步验证器（Two-Factor Authentication）。
 
-- **应用名称**：`2FA密钥`
+- **应用名称**：`玄匣2FA`
 - **包名（BundleName）**：`io.github.zhihuihu.zerokey`
 - **最低兼容版本**：`HarmonyOS 5.0.0 (API 12)`，支持鸿蒙 5 / 6 / 7
 - **隐私原则**：不申请任何网络权限（无 `ohos.permission.INTERNET`），所有账号密钥仅加密保存在本机设备。

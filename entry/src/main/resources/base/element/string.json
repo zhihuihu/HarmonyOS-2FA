@@ -2,15 +2,15 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "2FA密钥 Offline Authenticator"
+      "value": "玄匣2FA Offline Authenticator"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "2FA密钥 Main Entry"
+      "value": "玄匣2FA Main Entry"
     },
     {
       "name": "EntryAbility_label",
-      "value": "2FA密钥"
+      "value": "玄匣2FA"
     },
     {
       "name": "perm_biometric_reason",

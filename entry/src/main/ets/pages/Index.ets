@@ -33,6 +33,7 @@ struct Index {
 
   @State showAddSheet: boolean = false;
   @State showGroupManagerSheet: boolean = false;
+  @State contextMenuAccountId: string = '';
   @State undoAccountId: string = '';
   @State undoAccountLabel: string = '';
   @State hiddenNewAccountTip: boolean = false;
@@ -66,6 +67,7 @@ struct Index {
   }
 
   onPageShow(): void {
+    this.contextMenuAccountId = '';
     this.closeSwipeActions();
     this.syncFromStore();
     const addedId = this.store.consumeLastAddedAccountId();
@@ -74,8 +76,16 @@ struct Index {
     }
   }
 
+  onPageHide(): void {
+    this.contextMenuAccountId = '';
+  }
+
   onBackPress(): boolean {
     if (this.isVaultLocked) {
+      return true;
+    }
+    if (this.contextMenuAccountId !== '') {
+      this.contextMenuAccountId = '';
       return true;
     }
     if (this.showAddSheet) {
@@ -369,6 +379,7 @@ struct Index {
             : undefined
         })
           .onClick(async () => {
+            this.contextMenuAccountId = '';
             await this.store.moveAccountToGroup(acc, g);
             this.toast(`已移动到「${g}」`);
           })
@@ -387,6 +398,7 @@ struct Index {
           content: acc.isPinned ? '取消置顶' : '置顶到顶部'
         })
           .onClick(async () => {
+            this.contextMenuAccountId = '';
             await this.store.togglePin(acc);
           })
 
@@ -403,6 +415,7 @@ struct Index {
           content: '编辑账号'
         })
           .onClick(() => {
+            this.contextMenuAccountId = '';
             this.getUIContext().getRouter().pushUrl({
               url: 'pages/AccountEditPage',
               params: { accountId: acc.id }
@@ -418,6 +431,7 @@ struct Index {
         })
           .contentFontColor(this.palette().danger)
           .onClick(async () => {
+            this.contextMenuAccountId = '';
             await this.moveAccountToTrashWithUndo(acc);
           })
       }
@@ -777,9 +791,21 @@ struct Index {
                     })
                   }
                   .width('100%')
-                  .bindContextMenu(this.AccountContextMenu(acc), ResponseType.LongPress, {
+                  .priorityGesture(
+                    LongPressGesture({ repeat: false, duration: 280 })
+                      .onAction(() => {
+                        this.closeSwipeActions();
+                        this.contextMenuAccountId = acc.id;
+                      })
+                  )
+                  .bindContextMenu(this.contextMenuAccountId === acc.id, this.AccountContextMenu(acc), {
                     preview: MenuPreviewMode.IMAGE,
-                    previewBorderRadius: 16
+                    previewBorderRadius: 16,
+                    onDisappear: () => {
+                      if (this.contextMenuAccountId === acc.id) {
+                        this.contextMenuAccountId = '';
+                      }
+                    }
                   })
                 }
                 .swipeAction({ end: this.SwipeEndActions(acc) })

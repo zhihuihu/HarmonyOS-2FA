@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "2FA密钥 - 纯血鸿蒙 5/6/7 离线两步验证器",
+  "description": "玄匣2FA - 纯血鸿蒙 5/6/7 离线两步验证器",
   "scripts": {
     "test": "node --import ./scripts/ts-loader.mjs --test tests/*.test.ts"
   }
