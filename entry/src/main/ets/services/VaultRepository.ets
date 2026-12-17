@@ -167,7 +167,7 @@ export class VaultRepository {
     const now = Date.now();
     const enc = await this.encryptSecret(entry.secret);
     const visual = resolveBrandVisual(entry.issuer, entry.accountName);
-    const groupName = entry.groupName && entry.groupName.trim() ? entry.groupName.trim() : '默认分组';
+    const groupName = entry.groupName ? entry.groupName.trim() : '';
     const note = entry.note || '';
     const iconKey = entry.iconKey || visual.iconKey;
 
@@ -227,7 +227,7 @@ export class VaultRepository {
       digits: account.digits,
       period: account.period,
       counter: account.counter,
-      group_name: account.groupName || '默认分组',
+      group_name: account.groupName ? account.groupName.trim() : '',
       note: account.note || '',
       icon_key: account.iconKey || 'default',
       is_pinned: account.isPinned ? 1 : 0,

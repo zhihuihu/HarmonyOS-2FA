@@ -14,6 +14,7 @@ import { VaultRepository } from './VaultRepository';
 
 const SETTINGS_PREF = 'zerokey_user_settings';
 const KEY_CUSTOM_GROUPS = 'custom_groups_v1';
+const KEY_DEFAULT_GROUP_DISMISSED = 'default_group_dismissed_v1';
 export const DEFAULT_GROUP_NAME = '默认分组';
 
 export type VaultLoadState = 'loading' | 'ready' | 'error';
@@ -69,6 +70,7 @@ export class VaultStore {
   private accounts: OtpAccount[] = [];
   private trashAccounts: OtpAccount[] = [];
   private savedGroups: string[] = [];
+  private defaultGroupDismissed: boolean = false;
   private initialized: boolean = false;
   private backgroundAtMs: number = 0;
   private externalSystemFlowActive: boolean = false;
@@ -284,6 +286,7 @@ export class VaultStore {
     } catch {
       this.savedGroups = [];
     }
+    this.defaultGroupDismissed = (await pref.get(KEY_DEFAULT_GROUP_DISMISSED, false)) as boolean;
   }
 
   async refreshAccounts(): Promise<void> {
@@ -325,12 +328,15 @@ export class VaultStore {
     }
     const pref = await preferences.getPreferences(this.context, SETTINGS_PREF);
     await pref.put(KEY_CUSTOM_GROUPS, JSON.stringify(this.savedGroups));
+    await pref.put(KEY_DEFAULT_GROUP_DISMISSED, this.defaultGroupDismissed);
     await pref.flush();
   }
 
   getAllGroups(): string[] {
     const set = new Set<string>();
-    set.add(DEFAULT_GROUP_NAME);
+    if (!this.defaultGroupDismissed) {
+      set.add(DEFAULT_GROUP_NAME);
+    }
     for (let i = 0; i < this.savedGroups.length; i++) {
       const g = this.savedGroups[i].trim();
       if (g) {
@@ -348,10 +354,25 @@ export class VaultStore {
     return list;
   }
 
+  getDefaultGroupForNewAccount(): string {
+    if (!this.defaultGroupDismissed) {
+      return DEFAULT_GROUP_NAME;
+    }
+    const all = this.getAllGroups();
+    return all.length > 0 ? all[0] : '';
+  }
+
+  getDeleteFallbackGroup(groupName: string): string {
+    if (groupName !== DEFAULT_GROUP_NAME && !this.defaultGroupDismissed) {
+      return DEFAULT_GROUP_NAME;
+    }
+    return '';
+  }
+
   getGroupAccountCount(groupName: string): number {
     let count = 0;
     for (let i = 0; i < this.accounts.length; i++) {
-      if ((this.accounts[i].groupName || DEFAULT_GROUP_NAME) === groupName) {
+      if ((this.accounts[i].groupName || '').trim() === groupName) {
         count++;
       }
     }
@@ -360,14 +381,18 @@ export class VaultStore {
 
   async createGroup(name: string): Promise<boolean> {
     const cleaned = name.trim();
-    if (!cleaned || cleaned === DEFAULT_GROUP_NAME) {
+    if (!cleaned) {
       return false;
     }
     const existing = this.getAllGroups();
     if (existing.indexOf(cleaned) >= 0) {
       return false;
     }
-    this.savedGroups.push(cleaned);
+    if (cleaned === DEFAULT_GROUP_NAME) {
+      this.defaultGroupDismissed = false;
+    } else {
+      this.savedGroups.push(cleaned);
+    }
     await this.persistSavedGroups();
     AppStorage.setOrCreate<number>('vaultRevision', Date.now());
     return true;
@@ -375,14 +400,30 @@ export class VaultStore {
 
   async renameGroup(oldName: string, newName: string): Promise<boolean> {
     const cleaned = newName.trim();
-    if (!cleaned || oldName === DEFAULT_GROUP_NAME || cleaned === oldName) {
+    if (!cleaned || cleaned === oldName) {
       return false;
     }
-    const idx = this.savedGroups.indexOf(oldName);
-    if (idx >= 0) {
-      this.savedGroups[idx] = cleaned;
-    } else if (this.savedGroups.indexOf(cleaned) < 0) {
-      this.savedGroups.push(cleaned);
+    const existing = this.getAllGroups();
+    if (existing.indexOf(cleaned) >= 0) {
+      return false;
+    }
+    if (oldName === DEFAULT_GROUP_NAME) {
+      this.defaultGroupDismissed = true;
+      if (this.savedGroups.indexOf(cleaned) < 0) {
+        this.savedGroups.unshift(cleaned);
+      }
+    } else {
+      const idx = this.savedGroups.indexOf(oldName);
+      if (cleaned === DEFAULT_GROUP_NAME) {
+        this.defaultGroupDismissed = false;
+        if (idx >= 0) {
+          this.savedGroups.splice(idx, 1);
+        }
+      } else if (idx >= 0) {
+        this.savedGroups[idx] = cleaned;
+      } else if (this.savedGroups.indexOf(cleaned) < 0) {
+        this.savedGroups.push(cleaned);
+      }
     }
     await this.persistSavedGroups();
     await this.repo.renameGroup(oldName, cleaned);
@@ -391,19 +432,23 @@ export class VaultStore {
   }
 
   async deleteGroup(name: string): Promise<boolean> {
+    const fallback = this.getDeleteFallbackGroup(name);
     if (name === DEFAULT_GROUP_NAME) {
-      return false;
+      this.defaultGroupDismissed = true;
     }
     this.savedGroups = this.savedGroups.filter((g: string) => g !== name);
     await this.persistSavedGroups();
-    await this.repo.renameGroup(name, DEFAULT_GROUP_NAME);
+    await this.repo.renameGroup(name, fallback);
     await this.refreshAccounts();
     return true;
   }
 
   async moveAccountToGroup(account: OtpAccount, targetGroup: string): Promise<void> {
-    const cleaned = targetGroup.trim() || DEFAULT_GROUP_NAME;
-    if (cleaned !== DEFAULT_GROUP_NAME && this.savedGroups.indexOf(cleaned) < 0) {
+    const cleaned = targetGroup.trim();
+    if (cleaned === DEFAULT_GROUP_NAME) {
+      this.defaultGroupDismissed = false;
+      await this.persistSavedGroups();
+    } else if (cleaned && this.savedGroups.indexOf(cleaned) < 0) {
       this.savedGroups.push(cleaned);
       await this.persistSavedGroups();
     }
@@ -454,6 +499,7 @@ export class VaultStore {
     this.accounts = [];
     this.trashAccounts = [];
     this.savedGroups = [];
+    this.defaultGroupDismissed = false;
     this.clearImportSession();
     this.lastAddedAccountId = '';
 

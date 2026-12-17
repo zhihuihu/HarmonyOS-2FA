@@ -46,7 +46,7 @@ struct AccountEditPage {
   @State digits: number = 6;
   @State period: number = 30;
   @State counter: number = 0;
-  @State groupName: string = '默认分组';
+  @State groupName: string = '';
   @State availableGroups: string[] = [];
   @State showInlineNewGroup: boolean = false;
   @State inlineNewGroupName: string = '';
@@ -66,6 +66,7 @@ struct AccountEditPage {
 
   aboutToAppear(): void {
     this.availableGroups = this.store.getAllGroups();
+    this.groupName = this.store.getDefaultGroupForNewAccount();
     const params = this.getUIContext().getRouter().getParams() as EditPageParams | undefined;
     if (params && params.accountId) {
       const found = this.store.findById(params.accountId);
@@ -246,7 +247,7 @@ struct AccountEditPage {
           digits: this.type === 'STEAM' ? 5 : this.digits,
           period: this.period > 0 ? this.period : 30,
           counter: this.counter >= 0 ? this.counter : 0,
-          groupName: this.groupName.trim() || '默认分组',
+          groupName: this.groupName.trim(),
           note: this.note.trim(),
           iconKey: this.getEffectiveIconKey(),
           isPinned: this.editingAccount.isPinned,
@@ -267,7 +268,7 @@ struct AccountEditPage {
           digits: this.type === 'STEAM' ? 5 : this.digits,
           period: this.period > 0 ? this.period : 30,
           counter: this.counter >= 0 ? this.counter : 0,
-          groupName: this.groupName.trim() || '默认分组',
+          groupName: this.groupName.trim(),
           note: this.note.trim(),
           iconKey: this.getEffectiveIconKey()
         };
@@ -785,6 +786,18 @@ struct AccountEditPage {
 
                 Scroll() {
                   Row({ space: 8 }) {
+                    Text('未分组')
+                      .fontSize(13)
+                      .fontWeight(this.groupName === '' ? FontWeight.Medium : FontWeight.Normal)
+                      .fontColor(this.groupName === '' ? this.palette().onPrimary : this.palette().textSecondary)
+                      .backgroundColor(this.groupName === '' ? this.palette().primary : this.palette().subtleSurface)
+                      .padding({ left: 13, right: 13, top: 7, bottom: 7 })
+                      .borderRadius(15)
+                      .onClick(() => {
+                        triggerSoftHaptic();
+                        this.groupName = '';
+                      })
+
                     ForEach(this.availableGroups, (g: string) => {
                       Text(g)
                         .fontSize(13)

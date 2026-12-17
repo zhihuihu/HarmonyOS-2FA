@@ -297,7 +297,7 @@ export struct OtpCard {
           }
           .alignItems(VerticalAlign.Center)
 
-          Text(this.account.accountName || this.account.groupName)
+          Text(this.account.accountName || this.account.groupName || '未分组')
             .fontSize(11.5)
             .fontColor(this.palette().textSecondary)
             .maxLines(1)

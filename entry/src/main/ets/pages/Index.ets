@@ -432,10 +432,22 @@ struct Index {
   @Builder
   MoveGroupSubMenu(acc: OtpAccount) {
     Menu() {
+      MenuItem({
+        content: '未分组',
+        symbolEndIcon: (acc.groupName || '').trim() === ''
+          ? new SymbolGlyphModifier($r('sys.symbol.checkmark')).fontSize(16).fontColor([this.palette().primary])
+          : undefined
+      })
+        .onClick(async () => {
+          this.contextMenuAccountId = '';
+          await this.store.moveAccountToGroup(acc, '');
+          this.toast('已移出分组');
+        })
+
       ForEach(this.customGroups, (g: string) => {
         MenuItem({
           content: g,
-          symbolEndIcon: (acc.groupName || '默认分组') === g
+          symbolEndIcon: (acc.groupName || '').trim() === g
             ? new SymbolGlyphModifier($r('sys.symbol.checkmark')).fontSize(16).fontColor([this.palette().primary])
             : undefined
         })
