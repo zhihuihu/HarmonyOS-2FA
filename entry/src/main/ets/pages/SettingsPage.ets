@@ -164,7 +164,7 @@ struct SettingsPage {
       }
       .width('100%')
 
-      Divider().color(this.palette().divider)
+      Divider().strokeWidth(0.5).color(this.palette().divider)
 
       Column({ space: 10 }) {
         Column({ space: 2 }) {
@@ -315,7 +315,7 @@ struct SettingsPage {
       }
       .width('100%')
 
-      Divider().color(this.palette().divider)
+      Divider().strokeWidth(0.5).color(this.palette().divider)
 
       Row() {
         Column({ space: 2 }) {
@@ -435,7 +435,7 @@ struct SettingsPage {
                   this.getUIContext().getRouter().pushUrl({ url: 'pages/BackupHubPage' });
                 })
 
-                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+                Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
                   SymbolGlyph($r('sys.symbol.folder'))
@@ -460,7 +460,7 @@ struct SettingsPage {
                 .bindSheet($$this.showGroupManagerSheet, this.GroupManagerSheetBuilder(),
                   groupManagerSheetOptions(this.palette().pageBg))
 
-                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+                Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
                   SymbolGlyph($r('sys.symbol.trash'))
@@ -523,7 +523,7 @@ struct SettingsPage {
                 .bindSheet($$this.showAppLockSheet, this.AppLockSheet(),
                   contentSheetOptions(this.palette().cardBg))
 
-                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+                Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
                   SymbolGlyph($r('sys.symbol.key_shield_fill'))
@@ -552,7 +552,7 @@ struct SettingsPage {
                 .width('100%')
                 .padding({ left: 16, right: 14, top: 14, bottom: 14 })
 
-                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+                Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
                   SymbolGlyph($r('sys.symbol.eye'))
@@ -573,7 +573,7 @@ struct SettingsPage {
                 .bindSheet($$this.showCodeClipboardSheet, this.CodeClipboardSheet(),
                   contentSheetOptions(this.palette().cardBg))
 
-                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+                Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
                   SymbolGlyph($r('sys.symbol.eye_slash'))

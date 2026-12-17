@@ -14,21 +14,33 @@ export struct OtpCard {
   @StorageLink('hideSessionEpoch') @Watch('onHideEpochChanged') hideSessionEpoch: number = 0;
 
   @Prop account: OtpAccount;
-  @Prop nowMs: number = Date.now();
+  @Prop @Watch('onNowMsChanged') nowMs: number = Date.now();
   @Prop hideByDefault: boolean = false;
 
   @State private revealed: boolean = false;
   @State private justCopied: boolean = false;
+  @State private justRotated: boolean = false;
+  @State private codeSlideX: number = 0;
+  @State private codeScale: number = 1;
   @State private hotpStepping: boolean = false;
   @State private copyBounceTrigger: number = 0;
   @State private hotpBounceTrigger: number = 0;
 
   private revealTimerId: number = -1;
   private copyTimerId: number = -1;
+  private rotateTimerId: number = -1;
+  private rotateAnimFrameId: number = -1;
+  private lastTrackedCode: string = '';
+  private lastTrackedAccountId: string = '';
   private readonly numericFlipEnabled: boolean = supportsNumericFlip();
 
   onCopyRequest: (code: string, label: string) => Promise<boolean> = async () => false;
   onStepHotp: (account: OtpAccount) => Promise<boolean> = async () => false;
+
+  aboutToAppear(): void {
+    this.lastTrackedAccountId = this.account.id;
+    this.lastTrackedCode = this.getSnapshot().code;
+  }
 
   aboutToDisappear(): void {
     this.clearTimers();
@@ -36,6 +48,53 @@ export struct OtpCard {
 
   onHideEpochChanged(): void {
     this.clearReveal();
+  }
+
+  onNowMsChanged(): void {
+    const snap = this.getSnapshot();
+    if (this.lastTrackedAccountId !== this.account.id) {
+      this.lastTrackedAccountId = this.account.id;
+      this.lastTrackedCode = snap.code;
+      return;
+    }
+    if (this.lastTrackedCode.length > 0 && snap.code !== this.lastTrackedCode) {
+      this.lastTrackedCode = snap.code;
+      if (!this.isHidden()) {
+        this.triggerCodeHandoverMotion();
+      }
+    } else if (this.lastTrackedCode.length === 0) {
+      this.lastTrackedCode = snap.code;
+    }
+  }
+
+  private triggerCodeHandoverMotion(): void {
+    if (this.rotateTimerId !== -1) {
+      clearTimeout(this.rotateTimerId);
+      this.rotateTimerId = -1;
+    }
+    if (this.rotateAnimFrameId !== -1) {
+      clearTimeout(this.rotateAnimFrameId);
+      this.rotateAnimFrameId = -1;
+    }
+    this.justRotated = true;
+    this.codeSlideX = 18;
+    this.codeScale = 0.94;
+    this.rotateAnimFrameId = setTimeout(() => {
+      this.rotateAnimFrameId = -1;
+      try {
+        this.getUIContext().animateTo({ curve: curves.springMotion(0.36, 0.82) }, () => {
+          this.codeSlideX = 0;
+          this.codeScale = 1;
+        });
+      } catch {
+        this.codeSlideX = 0;
+        this.codeScale = 1;
+      }
+    }, 16);
+    this.rotateTimerId = setTimeout(() => {
+      this.justRotated = false;
+      this.rotateTimerId = -1;
+    }, 680);
   }
 
   private clearTimers(): void {
@@ -46,6 +105,14 @@ export struct OtpCard {
     if (this.copyTimerId !== -1) {
       clearTimeout(this.copyTimerId);
       this.copyTimerId = -1;
+    }
+    if (this.rotateTimerId !== -1) {
+      clearTimeout(this.rotateTimerId);
+      this.rotateTimerId = -1;
+    }
+    if (this.rotateAnimFrameId !== -1) {
+      clearTimeout(this.rotateAnimFrameId);
+      this.rotateAnimFrameId = -1;
     }
   }
 
@@ -119,6 +186,24 @@ export struct OtpCard {
 
   private isUrgent(): boolean {
     return this.account.type !== 'HOTP' && this.getSnapshot().remainingSeconds <= 5;
+  }
+
+  private isImminent(): boolean {
+    return this.account.type !== 'HOTP' && this.getSnapshot().remainingSeconds <= 2;
+  }
+
+  private getMainCodeColor(): string {
+    const p = this.palette();
+    if (this.isHidden()) {
+      return p.textPrimary;
+    }
+    if (this.justRotated) {
+      return p.primary;
+    }
+    if (this.isUrgent()) {
+      return p.danger;
+    }
+    return p.textPrimary;
   }
 
   private handleCardTap(): void {
@@ -273,11 +358,15 @@ export struct OtpCard {
         Text(this.isHidden() ? this.getMaskedCode() : this.getSpacedCode())
           .fontSize(this.account.digits >= 8 ? 23 : 27)
           .fontWeight(FontWeight.Bold)
-          .fontColor(this.isUrgent() && !this.isHidden() ? this.palette().danger : this.palette().textPrimary)
+          .fontColor(this.getMainCodeColor())
+          .opacity(!this.isHidden() && !this.justRotated && this.isImminent() ? 0.78 : 1)
+          .animation({ duration: 420, curve: Curve.EaseOut })
           .letterSpacing(1.4)
           .fontFeature('"tnum" on')
+          .translate({ x: this.codeSlideX })
+          .scale({ x: this.codeScale, y: this.codeScale, centerX: 0 })
           .contentTransition(
-            this.numericFlipEnabled && !this.isHidden()
+            this.numericFlipEnabled && !this.isHidden() && this.account.type !== 'STEAM'
               ? new NumericTextTransition({ flipDirection: FlipDirection.UP, enableBlur: true })
               : undefined
           )
@@ -320,18 +409,34 @@ export struct OtpCard {
           .backgroundColor(this.palette().primarySoft)
           .borderRadius(11)
         } else if (this.isUrgent()) {
-          Row({ space: 4 }) {
+          Row({ space: 5 }) {
             Text('下一码')
-              .fontSize(10)
-              .fontColor(this.palette().textTertiary)
-            Text(this.getSnapshot().formattedNextCode)
-              .fontSize(12)
+              .fontSize(10.5)
               .fontWeight(FontWeight.Medium)
-              .fontColor(this.palette().warning)
+              .fontColor(this.palette().primary)
+              .opacity(0.85)
+            Text(this.getSnapshot().formattedNextCode)
+              .fontSize(12.5)
+              .fontWeight(FontWeight.Bold)
+              .fontColor(this.palette().primary)
               .fontFeature('"tnum" on')
           }
+          .padding({ left: 8, right: 9, top: 4, bottom: 4 })
+          .backgroundColor(this.palette().primarySoft)
+          .borderRadius(10)
           .alignItems(VerticalAlign.Center)
-          .transition(TransitionEffect.OPACITY.animation({ duration: 180 }))
+          .scale({ x: this.isImminent() ? 1.04 : 1, y: this.isImminent() ? 1.04 : 1 })
+          .animation({ curve: curves.springMotion(0.36, 0.82) })
+          .transition(
+            TransitionEffect.asymmetric(
+              TransitionEffect.OPACITY
+                .combine(TransitionEffect.translate({ x: 16 }))
+                .combine(TransitionEffect.scale({ x: 0.9, y: 0.9 })),
+              TransitionEffect.OPACITY
+                .combine(TransitionEffect.translate({ x: -44 }))
+                .combine(TransitionEffect.scale({ x: 1.06, y: 1.06 }))
+            ).animation({ curve: curves.springMotion(0.36, 0.84) })
+          )
         } else if (this.hideByDefault && this.revealed) {
           Text('再点复制')
             .fontSize(11)

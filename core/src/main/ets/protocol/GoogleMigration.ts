@@ -244,13 +244,35 @@ export interface GoogleMigrationExportResult {
   skippedWarnings: string[];
 }
 
+function buildMigrationUri(
+  slice: OtpEntryInput[],
+  totalChunks: number,
+  chunkIndex: number,
+  batchId: number
+): string {
+  const writer = new ProtoWriter();
+  for (let j = 0; j < slice.length; j++) {
+    writer.writeBytesField(1, encodeOtpParameters(slice[j]));
+  }
+  writer.writeVarintField(2, 1);
+  writer.writeVarintField(3, totalChunks);
+  writer.writeVarintField(4, chunkIndex);
+  writer.writeVarintField(5, batchId);
+
+  const encodedData = encodeURIComponent(base64Encode(writer.toBytes()));
+  return `otpauth-migration://offline?data=${encodedData}`;
+}
+
 /**
  * Encodes accounts into 1 or more otpauth-migration:// URIs (default 10 accounts per QR code).
+ * When maxUriLength > 0, dynamically splits chunks so each QR URI stays within maxUriLength
+ * (keeping QR codes sparse and within ScanKit's 512-character text limit).
  */
 export function encodeGoogleMigrationUris(
   entries: OtpEntryInput[],
   chunkSize: number = 10,
-  batchId: number = Math.floor(Date.now() % 0x7FFFFFFF)
+  batchId: number = Math.floor(Date.now() % 0x7FFFFFFF),
+  maxUriLength: number = 0
 ): GoogleMigrationExportResult {
   const safeChunkSize = Math.max(1, Math.min(20, chunkSize));
   const exportable: OtpEntryInput[] = [];
@@ -272,22 +294,33 @@ export function encodeGoogleMigrationUris(
     return { uris: [], skippedWarnings };
   }
 
-  const totalChunks = Math.ceil(exportable.length / safeChunkSize);
-  const uris: string[] = [];
-
-  for (let idx = 0; idx < totalChunks; idx++) {
-    const slice = exportable.slice(idx * safeChunkSize, (idx + 1) * safeChunkSize);
-    const writer = new ProtoWriter();
-    for (let j = 0; j < slice.length; j++) {
-      writer.writeBytesField(1, encodeOtpParameters(slice[j]));
+  const chunks: OtpEntryInput[][] = [];
+  if (maxUriLength > 0) {
+    let current: OtpEntryInput[] = [];
+    for (let i = 0; i < exportable.length; i++) {
+      const candidate = current.concat([exportable[i]]);
+      const probeLen = buildMigrationUri(candidate, 99, 99, batchId).length;
+      if (current.length > 0 && (candidate.length > safeChunkSize || probeLen > maxUriLength)) {
+        chunks.push(current);
+        current = [exportable[i]];
+      } else {
+        current = candidate;
+      }
     }
-    writer.writeVarintField(2, 1);
-    writer.writeVarintField(3, totalChunks);
-    writer.writeVarintField(4, idx);
-    writer.writeVarintField(5, batchId);
+    if (current.length > 0) {
+      chunks.push(current);
+    }
+  } else {
+    const total = Math.ceil(exportable.length / safeChunkSize);
+    for (let idx = 0; idx < total; idx++) {
+      chunks.push(exportable.slice(idx * safeChunkSize, (idx + 1) * safeChunkSize));
+    }
+  }
 
-    const encodedData = encodeURIComponent(base64Encode(writer.toBytes()));
-    uris.push(`otpauth-migration://offline?data=${encodedData}`);
+  const totalChunks = chunks.length;
+  const uris: string[] = [];
+  for (let idx = 0; idx < totalChunks; idx++) {
+    uris.push(buildMigrationUri(chunks[idx], totalChunks, idx, batchId));
   }
 
   return { uris, skippedWarnings };

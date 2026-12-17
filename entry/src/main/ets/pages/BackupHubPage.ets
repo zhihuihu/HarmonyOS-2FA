@@ -219,12 +219,13 @@ struct BackupHubPage {
     const format = this.selectedExportFormat;
     const sourcePage = this.subPage;
     const epoch = this.sensitiveActionEpoch;
+    const sheetClosedAt = Date.now();
     this.isBusy = true;
     this.showConfirmExportSheet = false;
     try {
       const authed = await this.authorizeSensitiveAction('验证身份以导出账号密钥');
       if (authed && this.subPage === sourcePage && this.sensitiveActionEpoch === epoch && !this.isVaultLocked) {
-        await this.exportPlaintext(format, epoch);
+        await this.exportPlaintext(format, epoch, sheetClosedAt);
       }
     } catch {
       this.toast('导出失败，请重试');
@@ -233,7 +234,25 @@ struct BackupHubPage {
     }
   }
 
-  private async exportPlaintext(format: PlainExportFormat, epoch: number): Promise<void> {
+  private async renderGoogleQr(uri: string): Promise<image.PixelMap | null> {
+    try {
+      return await this.store.scan.createQrPixelMap(uri, 640);
+    } catch {
+      return null;
+    }
+  }
+
+  private async waitRemainingSheetDismiss(sheetClosedAt: number): Promise<void> {
+    const elapsed = Date.now() - sheetClosedAt;
+    const remain = 240 - elapsed;
+    if (remain > 0) {
+      await new Promise<void>((resolve: () => void) => {
+        setTimeout(() => { resolve(); }, remain);
+      });
+    }
+  }
+
+  private async exportPlaintext(format: PlainExportFormat, epoch: number, sheetClosedAt: number): Promise<void> {
     const accounts = this.store.getActiveAccounts();
     if (accounts.length === 0) {
       this.toast('当前没有可导出的账号');
@@ -242,12 +261,13 @@ struct BackupHubPage {
     if (format === 'zerokey_backup') {
       await this.saveBackupFile(exportPlainTextBackup(accounts), false);
     } else if (format === 'google_qr') {
-      const encoded = encodeGoogleMigrationUris(accounts, 10);
+      const encoded = encodeGoogleMigrationUris(accounts, 10, undefined, 460);
       if (encoded.uris.length === 0) {
         this.toast('没有可兼容 Google 迁移协议的账号');
         return;
       }
-      const qr = await this.store.scan.createQrPixelMap(encoded.uris[0], 560);
+      const qr = await this.renderGoogleQr(encoded.uris[0]);
+      await this.waitRemainingSheetDismiss(sheetClosedAt);
       if (this.sensitiveActionEpoch === epoch && !this.isVaultLocked) {
         this.googleQrUris = encoded.uris;
         this.googleQrIndex = 0;
@@ -348,16 +368,24 @@ struct BackupHubPage {
         onClose: () => { this.clearSensitiveOutputs(); }
       })
 
-      if (this.googleQrPixelMap) {
+      if (this.googleQrUris.length > 0 && this.googleQrIndex < this.googleQrUris.length) {
         Column() {
-          Image(this.googleQrPixelMap)
-            .width('100%')
-            .aspectRatio(1)
-            .objectFit(ImageFit.Contain)
+          if (this.googleQrPixelMap) {
+            Image(this.googleQrPixelMap)
+              .width('100%')
+              .aspectRatio(1)
+              .objectFit(ImageFit.Contain)
+          } else {
+            QRCode(this.googleQrUris[this.googleQrIndex])
+              .width('100%')
+              .aspectRatio(1)
+              .color('#000000')
+              .backgroundColor('#FFFFFF')
+          }
         }
         .width('100%')
         .constraintSize({ maxWidth: 260 })
-        .padding(12)
+        .padding(14)
         .backgroundColor('#FFFFFF')
         .borderRadius(16)
       }
@@ -365,25 +393,41 @@ struct BackupHubPage {
       if (this.googleQrUris.length > 1) {
         Row({ space: 16 }) {
           Button('上一张')
-            .height(48)
+            .height(44)
+            .padding({ left: 22, right: 22 })
             .fontColor(this.palette().textPrimary)
             .backgroundColor(this.palette().subtleSurface)
-            .borderRadius(10)
+            .borderRadius(12)
             .enabled(this.googleQrIndex > 0)
             .onClick(async () => {
-              this.googleQrIndex--;
-              this.googleQrPixelMap = await this.store.scan.createQrPixelMap(this.googleQrUris[this.googleQrIndex], 560);
+              const targetIdx = this.googleQrIndex - 1;
+              if (targetIdx < 0) {
+                return;
+              }
+              this.googleQrIndex = targetIdx;
+              const qr = await this.renderGoogleQr(this.googleQrUris[targetIdx]);
+              if (this.googleQrIndex === targetIdx) {
+                this.googleQrPixelMap = qr;
+              }
             })
 
           Button('下一张')
-            .height(48)
+            .height(44)
+            .padding({ left: 22, right: 22 })
             .fontColor(this.palette().textPrimary)
             .backgroundColor(this.palette().subtleSurface)
-            .borderRadius(10)
+            .borderRadius(12)
             .enabled(this.googleQrIndex < this.googleQrUris.length - 1)
             .onClick(async () => {
-              this.googleQrIndex++;
-              this.googleQrPixelMap = await this.store.scan.createQrPixelMap(this.googleQrUris[this.googleQrIndex], 560);
+              const targetIdx = this.googleQrIndex + 1;
+              if (targetIdx >= this.googleQrUris.length) {
+                return;
+              }
+              this.googleQrIndex = targetIdx;
+              const qr = await this.renderGoogleQr(this.googleQrUris[targetIdx]);
+              if (this.googleQrIndex === targetIdx) {
+                this.googleQrPixelMap = qr;
+              }
             })
         }
       }
@@ -496,7 +540,7 @@ struct BackupHubPage {
               this.subPage = 'create_backup';
             })
 
-            Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+            Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
             Row({ space: 14 }) {
               SymbolGlyph($r('sys.symbol.square_and_arrow_down'))
@@ -518,7 +562,7 @@ struct BackupHubPage {
               this.getUIContext().getRouter().pushUrl({ url: 'pages/ImportPage' });
             })
 
-            Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+            Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
             Row({ space: 14 }) {
               SymbolGlyph($r('sys.symbol.qrcode'))
@@ -703,7 +747,7 @@ struct BackupHubPage {
             .padding({ left: 16, right: 14, top: 14, bottom: 14 })
             .onClick(() => { this.openPlaintextExportConfirm('google_qr'); })
 
-            Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+            Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
             Row({ space: 14 }) {
               SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
@@ -722,7 +766,7 @@ struct BackupHubPage {
             .padding({ left: 16, right: 14, top: 14, bottom: 14 })
             .onClick(() => { this.openPlaintextExportConfirm('google_text'); })
 
-            Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+            Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
             Row({ space: 14 }) {
               SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
@@ -741,7 +785,7 @@ struct BackupHubPage {
             .padding({ left: 16, right: 14, top: 14, bottom: 14 })
             .onClick(() => { this.openPlaintextExportConfirm('plain_uri'); })
 
-            Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+            Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
             Row({ space: 14 }) {
               SymbolGlyph($r('sys.symbol.doc_text'))

@@ -2,6 +2,7 @@ import { detectBarcode, generateBarcode, scanBarcode, scanCore } from '@kit.Scan
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { image } from '@kit.ImageKit';
 import { common } from '@kit.AbilityKit';
+import { util } from '@kit.ArkTS';
 
 /**
  * Unified QR scanning, album image decoding, and QR image generation via HarmonyOS @kit.ScanKit.
@@ -60,14 +61,43 @@ export class ScanService {
 
   /**
    * Generates a crisp QR code PixelMap for exporting single otpauth:// or Google otpauth-migration:// URIs.
+   * Uses ArrayBuffer overload when content exceeds ScanKit's 512-character text limit (supports up to 2048 bytes).
    */
   async createQrPixelMap(content: string, sizePx: number = 640): Promise<image.PixelMap> {
+    const level = content.length > 700
+      ? generateBarcode.ErrorCorrectionLevel.LEVEL_L
+      : content.length > 300
+        ? generateBarcode.ErrorCorrectionLevel.LEVEL_M
+        : generateBarcode.ErrorCorrectionLevel.LEVEL_H;
+
     const options: generateBarcode.CreateOptions = {
       scanType: scanCore.ScanType.QR_CODE,
       height: sizePx,
       width: sizePx,
-      margin: 2
+      margin: 2,
+      level
     };
-    return generateBarcode.createBarcode(content, options);
+
+    if (content.length <= 500) {
+      try {
+        return await generateBarcode.createBarcode(content, options);
+      } catch {
+        // Fall through to byte-array encoding
+      }
+    }
+
+    const encoder = util.TextEncoder.create('utf-8');
+    const encoded = encoder.encodeInto(content);
+    const buffer = encoded.buffer.slice(encoded.byteOffset, encoded.byteOffset + encoded.byteLength);
+    const byteOptions: generateBarcode.CreateOptions = {
+      scanType: scanCore.ScanType.QR_CODE,
+      height: sizePx,
+      width: sizePx,
+      margin: 2,
+      level: encoded.byteLength > 900
+        ? generateBarcode.ErrorCorrectionLevel.LEVEL_L
+        : generateBarcode.ErrorCorrectionLevel.LEVEL_M
+    };
+    return generateBarcode.createBarcode(buffer, byteOptions);
   }
 }

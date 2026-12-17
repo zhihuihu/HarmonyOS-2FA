@@ -37,10 +37,70 @@ struct Index {
   @State undoAccountId: string = '';
   @State undoAccountLabel: string = '';
   @State hiddenNewAccountTip: boolean = false;
+  @State headerHeightVp: number = 204;
+  @State headerBlurProgress: number = 0;
 
   private tickerId: number = -1;
   private undoTimerId: number = -1;
   private listScroller: ListScroller = new ListScroller();
+
+  private updateHeaderBlurFromOffset(): void {
+    try {
+      const y = this.listScroller.currentOffset().yOffset;
+      const clamped = Math.max(0, Math.min(1, y / 28));
+      const next = clamped < 0.02 ? 0 : clamped > 0.98 ? 1 : Math.round(clamped * 25) / 25;
+      if (next !== this.headerBlurProgress) {
+        this.headerBlurProgress = next;
+      }
+    } catch {}
+  }
+
+  private getHeaderGlassEffect(): BackgroundEffectOptions {
+    const p = this.headerBlurProgress;
+    if (p <= 0.01) {
+      return {
+        radius: 0,
+        saturation: 1,
+        brightness: 1,
+        color: 'rgba(0, 0, 0, 0)'
+      };
+    }
+    if (this.isDarkMode) {
+      return {
+        radius: 26 * p,
+        saturation: 1.8,
+        brightness: 0.96,
+        color: `rgba(14, 16, 20, ${(0.52 * p).toFixed(3)})`
+      };
+    }
+    return {
+      radius: 26 * p,
+      saturation: 1.8,
+      brightness: 1.04,
+      color: `rgba(241, 243, 245, ${(0.54 * p).toFixed(3)})`
+    };
+  }
+
+  private getSearchSurfaceBg(): string {
+    if (this.headerBlurProgress <= 0.15) {
+      return this.palette().cardBg;
+    }
+    return this.isDarkMode ? 'rgba(46, 48, 54, 0.78)' : 'rgba(255, 255, 255, 0.86)';
+  }
+
+  private getInactiveChipBg(): string {
+    if (this.headerBlurProgress <= 0.15) {
+      return this.palette().cardBg;
+    }
+    return this.isDarkMode ? 'rgba(46, 48, 54, 0.72)' : 'rgba(255, 255, 255, 0.82)';
+  }
+
+  private getGlassPillBorder(): string {
+    if (this.headerBlurProgress <= 0.15) {
+      return 'rgba(0, 0, 0, 0)';
+    }
+    return this.isDarkMode ? 'rgba(255, 255, 255, 0.10)' : 'rgba(0, 0, 0, 0.06)';
+  }
 
   private closeSwipeActions(): void {
     try {
@@ -160,7 +220,8 @@ struct Index {
     if (foundIdx >= 0) {
       this.hiddenNewAccountTip = false;
       try {
-        this.listScroller.scrollToIndex(foundIdx, true);
+        // Index 0 is the top header spacer ListItem
+        this.listScroller.scrollToIndex(foundIdx + 1, true);
       } catch {}
     } else if (this.searchKeyword.trim().length > 0 || this.selectedGroup !== ALL_GROUP_FILTER) {
       this.hiddenNewAccountTip = true;
@@ -290,7 +351,7 @@ struct Index {
           this.handleScanQr();
         })
 
-        Divider().color(this.palette().divider).margin({ left: 52, right: 14 })
+        Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 52, right: 14 })
 
         Row({ space: 14 }) {
           SymbolGlyph($r('sys.symbol.picture'))
@@ -311,7 +372,7 @@ struct Index {
           this.handleAlbumQr();
         })
 
-        Divider().color(this.palette().divider).margin({ left: 52, right: 14 })
+        Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 52, right: 14 })
 
         Row({ space: 14 }) {
           SymbolGlyph($r('sys.symbol.keyboard'))
@@ -333,7 +394,7 @@ struct Index {
           this.getUIContext().getRouter().pushUrl({ url: 'pages/AccountEditPage' });
         })
 
-        Divider().color(this.palette().divider).margin({ left: 52, right: 14 })
+        Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 52, right: 14 })
 
         Row({ space: 14 }) {
           SymbolGlyph($r('sys.symbol.square_and_arrow_down'))
@@ -490,240 +551,48 @@ struct Index {
     .alignItems(VerticalAlign.Center)
   }
 
+  @Builder
+  TopTitleBar() {
+    Row() {
+      Text('2FA')
+        .fontSize(26)
+        .fontWeight(FontWeight.Bold)
+        .letterSpacing(0.4)
+        .fontColor(this.palette().textPrimary)
+        .layoutWeight(1)
+
+      Button({ type: ButtonType.Circle }) {
+        Stack({ alignContent: Alignment.Center }) {
+          Row()
+            .width(40)
+            .height(40)
+            .borderRadius(20)
+            .backgroundColor(this.palette().subtleSurface)
+          SymbolGlyph($r('sys.symbol.gearshape'))
+            .fontSize(20)
+            .fontColor([this.palette().textPrimary])
+        }
+      }
+      .width(48)
+      .height(48)
+      .padding(0)
+      .backgroundColor(Color.Transparent)
+      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
+      .accessibilityText('设置')
+      .onClick(() => {
+        triggerSoftHaptic();
+        this.getUIContext().getRouter().pushUrl({ url: 'pages/SettingsPage' });
+      })
+    }
+    .width('100%')
+    .padding({ left: 16, right: 12, top: this.safeTopVp + 6, bottom: 10 })
+  }
+
   build() {
     Stack({ alignContent: Alignment.BottomEnd }) {
-      Column() {
-        Row() {
-          Text('2FA')
-            .fontSize(26)
-            .fontWeight(FontWeight.Bold)
-            .letterSpacing(0.4)
-            .fontColor(this.palette().textPrimary)
-            .layoutWeight(1)
-
-          Button({ type: ButtonType.Circle }) {
-            Stack({ alignContent: Alignment.Center }) {
-              Row()
-                .width(40)
-                .height(40)
-                .borderRadius(20)
-                .backgroundColor(this.palette().subtleSurface)
-              SymbolGlyph($r('sys.symbol.gearshape'))
-                .fontSize(20)
-                .fontColor([this.palette().textPrimary])
-            }
-          }
-          .width(48)
-          .height(48)
-          .padding(0)
-          .backgroundColor(Color.Transparent)
-          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
-          .accessibilityText('设置')
-          .onClick(() => {
-            triggerSoftHaptic();
-            this.getUIContext().getRouter().pushUrl({ url: 'pages/SettingsPage' });
-          })
-        }
-        .width('100%')
-        .padding({ left: 16, right: 12, top: this.safeTopVp + 6, bottom: 10 })
-
-        if (this.vaultLoadState === 'loading') {
-          Column({ space: 12 }) {
-            LoadingProgress().width(36).height(36).color(this.palette().primary)
-            Text('正在加载…').fontSize(13).fontColor(this.palette().textSecondary)
-          }
-          .layoutWeight(1)
-          .width('100%')
-          .justifyContent(FlexAlign.Center)
-        } else if (this.vaultLoadState === 'error') {
-          Column({ space: 12 }) {
-            Text('无法读取本地密钥库')
-              .fontSize(17)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(this.palette().textPrimary)
-            Text(this.vaultLoadError || '请重试，已有数据不会被清除。')
-              .fontSize(13)
-              .fontColor(this.palette().textSecondary)
-              .textAlign(TextAlign.Center)
-              .padding({ left: 32, right: 32 })
-            Button('重试')
-              .height(44)
-              .fontSize(15)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.palette().onPrimary)
-              .backgroundColor(this.palette().primary)
-              .borderRadius(22)
-              .padding({ left: 28, right: 28 })
-              .onClick(() => { this.store.retryInit(); })
-          }
-          .layoutWeight(1)
-          .width('100%')
-          .justifyContent(FlexAlign.Center)
-        } else if (this.accounts.length === 0) {
-          // Clean Empty State (No bottom FAB rendered here -> zero overlap!)
-          Column({ space: 14 }) {
-            Image($r('app.media.app_icon'))
-              .width(76)
-              .height(76)
-              .borderRadius(20)
-
-            Text('还没有验证码')
-              .fontSize(19)
-              .fontWeight(FontWeight.Bold)
-              .fontColor(this.palette().textPrimary)
-              .margin({ top: 4 })
-
-            Text('扫描二维码、手动输入密钥，或导入其他验证器备份')
-              .fontSize(13)
-              .fontColor(this.palette().textSecondary)
-              .textAlign(TextAlign.Center)
-              .padding({ left: 32, right: 32 })
-
-            Button() {
-              Row({ space: 6 }) {
-                SymbolGlyph($r('sys.symbol.plus')).fontSize(16).fontColor([this.palette().onPrimary])
-                Text('添加账号').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().onPrimary)
-              }
-              .padding({ left: 26, right: 28 })
-            }
-            .height(48)
-            .backgroundColor(this.palette().primary)
-            .borderRadius(24)
-            .margin({ top: 10 })
-            .onClick(() => {
-              triggerSoftHaptic();
-              this.showAddSheet = true;
-            })
-          }
-          .layoutWeight(1)
-          .width('100%')
-          .padding({ bottom: this.safeBottomVp + 48 })
-          .justifyContent(FlexAlign.Center)
-        } else {
-          // Search Bar & Group Filter Chips (always mounted outside empty-filter branch)
-          Column({ space: 10 }) {
-            Row({ space: 8 }) {
-              SymbolGlyph($r('sys.symbol.magnifyingglass'))
-                .fontSize(17)
-                .fontColor([this.palette().textTertiary])
-              TextInput({ placeholder: '搜索服务或账号', text: this.searchKeyword })
-                .layoutWeight(1)
-                .height(48)
-                .fontSize(14)
-                .fontColor(this.palette().textPrimary)
-                .placeholderColor(this.palette().textTertiary)
-                .backgroundColor(Color.Transparent)
-                .padding({ left: 0, right: 0 })
-                .onChange((val: string) => {
-                  this.searchKeyword = val;
-                  this.hiddenNewAccountTip = false;
-                })
-              if (this.searchKeyword.length > 0) {
-                Button({ type: ButtonType.Circle }) {
-                  SymbolGlyph($r('sys.symbol.xmark'))
-                    .fontSize(12)
-                    .fontColor([this.palette().textSecondary])
-                }
-                  .width(44)
-                  .height(44)
-                .backgroundColor(this.palette().subtleSurface)
-                  .accessibilityText('清除搜索')
-                .onClick(() => { this.searchKeyword = ''; })
-              }
-            }
-            .width('100%')
-            .height(44)
-            .padding({ left: 14, right: 6 })
-            .backgroundColor(this.palette().cardBg)
-            .borderRadius(22)
-
-            // Always-visible Horizontal Group Filter Strip + Quick Group Manager pill
-            Scroll() {
-              Row({ space: 8 }) {
-                Text('全部')
-                  .fontSize(13)
-                  .fontWeight(this.selectedGroup === ALL_GROUP_FILTER ? FontWeight.Medium : FontWeight.Normal)
-                  .fontColor(this.selectedGroup === ALL_GROUP_FILTER ? this.palette().onPrimary : this.palette().textSecondary)
-                  .backgroundColor(this.selectedGroup === ALL_GROUP_FILTER ? this.palette().primary : this.palette().cardBg)
-                  .padding({ left: 14, right: 14, top: 6, bottom: 6 })
-                  .borderRadius(16)
-                  .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
-                  .onClick(() => {
-                    this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
-                      this.selectedGroup = ALL_GROUP_FILTER;
-                      this.hiddenNewAccountTip = false;
-                    });
-                  })
-
-                ForEach(this.customGroups, (group: string) => {
-                  Text(group)
-                    .fontSize(13)
-                    .fontWeight(this.selectedGroup === group ? FontWeight.Medium : FontWeight.Normal)
-                    .fontColor(this.selectedGroup === group ? this.palette().onPrimary : this.palette().textSecondary)
-                    .backgroundColor(this.selectedGroup === group ? this.palette().primary : this.palette().cardBg)
-                    .padding({ left: 14, right: 14, top: 6, bottom: 6 })
-                    .borderRadius(16)
-                    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
-                    .onClick(() => {
-                      this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
-                        this.selectedGroup = group;
-                        this.hiddenNewAccountTip = false;
-                      });
-                    })
-                }, (g: string) => g)
-
-                Row({ space: 4 }) {
-                  SymbolGlyph($r('sys.symbol.plus'))
-                    .fontSize(12)
-                    .fontColor([this.palette().primary])
-                  Text('管理分组')
-                    .fontSize(12)
-                    .fontWeight(FontWeight.Medium)
-                    .fontColor(this.palette().primary)
-                }
-                .padding({ left: 12, right: 12, top: 6, bottom: 6 })
-                .backgroundColor(this.palette().primarySoft)
-                .borderRadius(16)
-                .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
-                .onClick(() => {
-                  this.showGroupManagerSheet = true;
-                })
-                .bindSheet($$this.showGroupManagerSheet, this.GroupManagerSheetBuilder(),
-                  groupManagerSheetOptions(this.palette().pageBg))
-              }
-            }
-            .scrollable(ScrollDirection.Horizontal)
-            .scrollBar(BarState.Off)
-            .align(Alignment.Start)
-            .width('100%')
-
-            if (this.hiddenNewAccountTip) {
-              Row() {
-                Text('新账号已保存，当前筛选未显示')
-                  .fontSize(12)
-                  .fontColor(this.palette().textPrimary)
-                  .layoutWeight(1)
-                Button('查看新账号')
-                  .height(30)
-                  .fontSize(12)
-                  .fontColor(this.palette().primary)
-                  .backgroundColor(this.palette().primarySoft)
-                  .borderRadius(15)
-                  .onClick(() => {
-                    this.searchKeyword = '';
-                    this.selectedGroup = ALL_GROUP_FILTER;
-                    this.hiddenNewAccountTip = false;
-                  })
-              }
-              .width('100%')
-              .padding({ left: 14, right: 10, top: 8, bottom: 8 })
-              .backgroundColor(this.palette().cardBg)
-              .borderRadius(14)
-            }
-          }
-          .width('100%')
-          .padding({ left: 16, right: 16, bottom: 12 })
-
+      if (this.vaultLoadState === 'ready' && this.accounts.length > 0) {
+        Stack({ alignContent: Alignment.Top }) {
+          // Bottom layer: full-bleed scrollable account list gliding behind the frosted glass header
           if (this.getFilteredAccounts().length === 0) {
             Column({ space: 10 }) {
               SymbolGlyph($r('sys.symbol.magnifyingglass'))
@@ -745,7 +614,10 @@ struct Index {
                   .borderRadius(18)
                   .padding({ left: 18, right: 18 })
                   .margin({ top: 4 })
-                  .onClick(() => { this.searchKeyword = ''; })
+                  .onClick(() => {
+                    this.searchKeyword = '';
+                    this.headerBlurProgress = 0;
+                  })
               } else {
                 Button('查看全部')
                   .height(36)
@@ -755,15 +627,23 @@ struct Index {
                   .borderRadius(18)
                   .padding({ left: 18, right: 18 })
                   .margin({ top: 4 })
-                  .onClick(() => { this.selectedGroup = ALL_GROUP_FILTER; })
+                  .onClick(() => {
+                    this.selectedGroup = ALL_GROUP_FILTER;
+                    this.headerBlurProgress = 0;
+                  })
               }
             }
-            .layoutWeight(1)
             .width('100%')
-            .padding({ bottom: this.safeBottomVp + 72 })
+            .height('100%')
+            .padding({ top: this.headerHeightVp, bottom: this.safeBottomVp + 72 })
             .justifyContent(FlexAlign.Center)
           } else {
             List({ space: 8, scroller: this.listScroller }) {
+              // Top spacer matching the floating frosted-glass header height
+              ListItem() {
+                Row().height(Math.max(0, this.headerHeightVp - 6))
+              }
+
               ForEach(this.getFilteredAccounts(), (acc: OtpAccount) => {
                 ListItem() {
                   Column() {
@@ -815,17 +695,269 @@ struct Index {
                 Row().height(this.safeBottomVp + 84)
               }
             }
-            .layoutWeight(1)
             .width('100%')
+            .height('100%')
             .padding({ left: 16, right: 16 })
             .scrollBar(BarState.Off)
             .edgeEffect(EdgeEffect.Spring, { alwaysEnabled: true })
+            .onDidScroll(() => {
+              this.updateHeaderBlurFromOffset();
+            })
+            .onReachStart(() => {
+              this.headerBlurProgress = 0;
+            })
+          }
+
+          // Top layer: HarmonyOS frosted-glass floating header (title + search + group pills)
+          Column() {
+            this.TopTitleBar()
+
+            Column({ space: 10 }) {
+              Row({ space: 8 }) {
+                SymbolGlyph($r('sys.symbol.magnifyingglass'))
+                  .fontSize(17)
+                  .fontColor([this.palette().textTertiary])
+                TextInput({ placeholder: '搜索服务或账号', text: this.searchKeyword })
+                  .layoutWeight(1)
+                  .height(48)
+                  .fontSize(14)
+                  .fontColor(this.palette().textPrimary)
+                  .placeholderColor(this.palette().textTertiary)
+                  .backgroundColor(Color.Transparent)
+                  .padding({ left: 0, right: 0 })
+                  .onChange((val: string) => {
+                    this.searchKeyword = val;
+                    this.hiddenNewAccountTip = false;
+                    this.headerBlurProgress = 0;
+                  })
+                if (this.searchKeyword.length > 0) {
+                  Button({ type: ButtonType.Circle }) {
+                    SymbolGlyph($r('sys.symbol.xmark'))
+                      .fontSize(12)
+                      .fontColor([this.palette().textSecondary])
+                  }
+                  .width(44)
+                  .height(44)
+                  .backgroundColor(this.palette().subtleSurface)
+                  .accessibilityText('清除搜索')
+                  .onClick(() => {
+                    this.searchKeyword = '';
+                    this.headerBlurProgress = 0;
+                  })
+                }
+              }
+              .width('100%')
+              .height(44)
+              .padding({ left: 14, right: 6 })
+              .backgroundColor(this.getSearchSurfaceBg())
+              .border({ width: 0.5, color: this.getGlassPillBorder() })
+              .borderRadius(22)
+              .animation({ duration: 180, curve: Curve.EaseOut })
+
+              // Horizontal Group Filter Strip + Quick Group Manager pill
+              Scroll() {
+                Row({ space: 8 }) {
+                  Text('全部')
+                    .fontSize(13)
+                    .fontWeight(this.selectedGroup === ALL_GROUP_FILTER ? FontWeight.Medium : FontWeight.Normal)
+                    .fontColor(this.selectedGroup === ALL_GROUP_FILTER ? this.palette().onPrimary : this.palette().textSecondary)
+                    .backgroundColor(this.selectedGroup === ALL_GROUP_FILTER ? this.palette().primary : this.getInactiveChipBg())
+                    .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+                    .border({ width: 0.5, color: this.selectedGroup === ALL_GROUP_FILTER ? 'rgba(0,0,0,0)' : this.getGlassPillBorder() })
+                    .borderRadius(16)
+                    .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+                    .onClick(() => {
+                      this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
+                        this.selectedGroup = ALL_GROUP_FILTER;
+                        this.hiddenNewAccountTip = false;
+                        this.headerBlurProgress = 0;
+                      });
+                    })
+
+                  ForEach(this.customGroups, (group: string) => {
+                    Text(group)
+                      .fontSize(13)
+                      .fontWeight(this.selectedGroup === group ? FontWeight.Medium : FontWeight.Normal)
+                      .fontColor(this.selectedGroup === group ? this.palette().onPrimary : this.palette().textSecondary)
+                      .backgroundColor(this.selectedGroup === group ? this.palette().primary : this.getInactiveChipBg())
+                      .padding({ left: 14, right: 14, top: 6, bottom: 6 })
+                      .border({ width: 0.5, color: this.selectedGroup === group ? 'rgba(0,0,0,0)' : this.getGlassPillBorder() })
+                      .borderRadius(16)
+                      .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+                      .onClick(() => {
+                        this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
+                          this.selectedGroup = group;
+                          this.hiddenNewAccountTip = false;
+                          this.headerBlurProgress = 0;
+                        });
+                      })
+                  }, (g: string) => g)
+
+                  Row({ space: 4 }) {
+                    SymbolGlyph($r('sys.symbol.plus'))
+                      .fontSize(12)
+                      .fontColor([this.palette().primary])
+                    Text('管理分组')
+                      .fontSize(12)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(this.palette().primary)
+                  }
+                  .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+                  .backgroundColor(this.palette().primarySoft)
+                  .borderRadius(16)
+                  .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
+                  .onClick(() => {
+                    this.showGroupManagerSheet = true;
+                  })
+                  .bindSheet($$this.showGroupManagerSheet, this.GroupManagerSheetBuilder(),
+                    groupManagerSheetOptions(this.palette().pageBg))
+                }
+              }
+              .scrollable(ScrollDirection.Horizontal)
+              .scrollBar(BarState.Off)
+              .align(Alignment.Start)
+              .width('100%')
+
+              if (this.hiddenNewAccountTip) {
+                Row() {
+                  Text('新账号已保存，当前筛选未显示')
+                    .fontSize(12)
+                    .fontColor(this.palette().textPrimary)
+                    .layoutWeight(1)
+                  Button('查看新账号')
+                    .height(30)
+                    .fontSize(12)
+                    .fontColor(this.palette().primary)
+                    .backgroundColor(this.palette().primarySoft)
+                    .borderRadius(15)
+                    .onClick(() => {
+                      this.searchKeyword = '';
+                      this.selectedGroup = ALL_GROUP_FILTER;
+                      this.hiddenNewAccountTip = false;
+                      this.headerBlurProgress = 0;
+                    })
+                }
+                .width('100%')
+                .padding({ left: 14, right: 10, top: 8, bottom: 8 })
+                .backgroundColor(this.getSearchSurfaceBg())
+                .borderRadius(14)
+              }
+            }
+            .width('100%')
+            .padding({ left: 16, right: 16, bottom: 10 })
+
+            // Subtle glass bottom edge hairline that fades in on scroll
+            Row()
+              .width('100%')
+              .height(0.5)
+              .backgroundColor(this.isDarkMode ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.08)')
+              .opacity(this.headerBlurProgress)
+          }
+          .width('100%')
+          .backgroundColor(Color.Transparent)
+          .backgroundEffect(this.getHeaderGlassEffect())
+          .shadow(
+            this.headerBlurProgress > 0.1
+              ? {
+                  radius: 14 * this.headerBlurProgress,
+                  color: this.isDarkMode ? 'rgba(0, 0, 0, 0.32)' : 'rgba(0, 0, 0, 0.06)',
+                  offsetX: 0,
+                  offsetY: 4
+                }
+              : { radius: 0, color: 'rgba(0, 0, 0, 0)', offsetX: 0, offsetY: 0 }
+          )
+          .onAreaChange((_oldVal: Area, newVal: Area) => {
+            const h = Number(newVal.height);
+            if (h > 40 && Math.abs(h - this.headerHeightVp) > 0.5) {
+              this.headerHeightVp = h;
+            }
+          })
+        }
+        .width('100%')
+        .height('100%')
+        .backgroundColor(this.palette().pageBg)
+      } else {
+        Column() {
+          this.TopTitleBar()
+
+          if (this.vaultLoadState === 'loading') {
+            Column({ space: 12 }) {
+              LoadingProgress().width(36).height(36).color(this.palette().primary)
+              Text('正在加载…').fontSize(13).fontColor(this.palette().textSecondary)
+            }
+            .layoutWeight(1)
+            .width('100%')
+            .justifyContent(FlexAlign.Center)
+          } else if (this.vaultLoadState === 'error') {
+            Column({ space: 12 }) {
+              Text('无法读取本地密钥库')
+                .fontSize(17)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(this.palette().textPrimary)
+              Text(this.vaultLoadError || '请重试，已有数据不会被清除。')
+                .fontSize(13)
+                .fontColor(this.palette().textSecondary)
+                .textAlign(TextAlign.Center)
+                .padding({ left: 32, right: 32 })
+              Button('重试')
+                .height(44)
+                .fontSize(15)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.palette().onPrimary)
+                .backgroundColor(this.palette().primary)
+                .borderRadius(22)
+                .padding({ left: 28, right: 28 })
+                .onClick(() => { this.store.retryInit(); })
+            }
+            .layoutWeight(1)
+            .width('100%')
+            .justifyContent(FlexAlign.Center)
+          } else {
+            // Clean Empty State (No bottom FAB rendered here -> zero overlap!)
+            Column({ space: 14 }) {
+              Image($r('app.media.app_icon'))
+                .width(76)
+                .height(76)
+                .borderRadius(20)
+
+              Text('还没有验证码')
+                .fontSize(19)
+                .fontWeight(FontWeight.Bold)
+                .fontColor(this.palette().textPrimary)
+                .margin({ top: 4 })
+
+              Text('扫描二维码、手动输入密钥，或导入其他验证器备份')
+                .fontSize(13)
+                .fontColor(this.palette().textSecondary)
+                .textAlign(TextAlign.Center)
+                .padding({ left: 32, right: 32 })
+
+              Button() {
+                Row({ space: 6 }) {
+                  SymbolGlyph($r('sys.symbol.plus')).fontSize(16).fontColor([this.palette().onPrimary])
+                  Text('添加账号').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().onPrimary)
+                }
+                .padding({ left: 26, right: 28 })
+              }
+              .height(48)
+              .backgroundColor(this.palette().primary)
+              .borderRadius(24)
+              .margin({ top: 10 })
+              .onClick(() => {
+                triggerSoftHaptic();
+                this.showAddSheet = true;
+              })
+            }
+            .layoutWeight(1)
+            .width('100%')
+            .padding({ bottom: this.safeBottomVp + 48 })
+            .justifyContent(FlexAlign.Center)
           }
         }
+        .width('100%')
+        .height('100%')
+        .backgroundColor(this.palette().pageBg)
       }
-      .width('100%')
-      .height('100%')
-      .backgroundColor(this.palette().pageBg)
 
       if (this.vaultLoadState === 'ready' && this.accounts.length > 0) {
         Button({ type: ButtonType.Circle }) {

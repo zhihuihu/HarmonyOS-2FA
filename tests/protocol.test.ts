@@ -95,3 +95,35 @@ test('Google Authenticator Protobuf migration multi-QR chunked encode & batch co
   assert.equal(single.batchIndex, 0);
   assert.equal(single.batchId, 424242);
 });
+
+test('Google Migration maxUriLength keeps every QR URI within ScanKit 512-char limit', () => {
+  const entries: OtpEntryInput[] = [];
+  for (let i = 0; i < 15; i++) {
+    entries.push({
+      ...createDefaultEntry('JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'),
+      type: 'TOTP',
+      issuer: `Enterprise-Service-${i}`,
+      accountName: `member.account.${i}@company.example.com`,
+      algorithm: 'SHA1',
+      digits: 6
+    });
+  }
+
+  const exported = encodeGoogleMigrationUris(entries, 10, 778899, 460);
+  assert.ok(exported.uris.length >= 3);
+  for (const uri of exported.uris) {
+    assert.ok(uri.length <= 460, `Expected URI length <= 460, got ${uri.length}`);
+  }
+
+  const collector = new GoogleMigrationBatchCollector();
+  let lastProgress = collector.addUri(exported.uris[0]);
+  for (let i = 1; i < exported.uris.length; i++) {
+    lastProgress = collector.addUri(exported.uris[i]);
+  }
+  assert.equal(lastProgress.isComplete, true);
+  assert.equal(lastProgress.batchSize, exported.uris.length);
+  const decoded = collector.getAllEntries();
+  assert.equal(decoded.length, 15);
+  assert.equal(decoded[0].issuer, 'Enterprise-Service-0');
+  assert.equal(decoded[14].issuer, 'Enterprise-Service-14');
+});

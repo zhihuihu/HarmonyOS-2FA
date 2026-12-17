@@ -890,7 +890,7 @@ struct AccountEditPage {
               })
 
               if (this.showAdvanced) {
-                Divider().color(this.palette().divider)
+                Divider().strokeWidth(0.5).color(this.palette().divider)
 
                 // Row 1: Type (3 equal columns, unified selected style)
                 Column({ space: 6 }) {

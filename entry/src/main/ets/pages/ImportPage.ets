@@ -551,7 +551,7 @@ struct ImportPage {
                 .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => { this.handlePickFile(); })
 
-                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+                Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
                   SymbolGlyph($r('sys.symbol.doc_text_on_doc_text'))
@@ -570,7 +570,7 @@ struct ImportPage {
                 .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => { this.handlePasteOnce(); })
 
-                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+                Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
                   SymbolGlyph($r('sys.symbol.line_viewfinder'))
@@ -589,7 +589,7 @@ struct ImportPage {
                 .padding({ left: 16, right: 14, top: 14, bottom: 14 })
                 .onClick(() => { this.handleScanMigrationQr(); })
 
-                Divider().color(this.palette().divider).margin({ left: 54, right: 14 })
+                Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
                   SymbolGlyph($r('sys.symbol.picture'))
@@ -731,7 +731,7 @@ struct ImportPage {
               }
               .width('100%')
 
-              Divider().color(this.palette().divider)
+              Divider().strokeWidth(0.5).color(this.palette().divider)
 
               Row() {
                 Text('位数').fontSize(14).fontColor(this.palette().textSecondary).layoutWeight(1)
@@ -742,7 +742,7 @@ struct ImportPage {
               }
               .width('100%')
 
-              Divider().color(this.palette().divider)
+              Divider().strokeWidth(0.5).color(this.palette().divider)
 
               Row() {
                 Text(this.singleEntry.type === 'HOTP' ? '初始计数' : '更新周期')
@@ -910,7 +910,7 @@ struct ImportPage {
                     .padding({ left: 12, right: 12, top: 12, bottom: 12 })
 
                     if (idx < this.previewItems.length - 1) {
-                      Divider().color(this.palette().divider).margin({ left: 54 })
+                      Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54 })
                     }
                   }
                 }

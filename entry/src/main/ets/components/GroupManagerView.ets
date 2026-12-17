@@ -155,6 +155,7 @@ export struct GroupManagerView {
         Column({ space: 0 }) {
           if (idx > 0) {
             Divider()
+              .strokeWidth(0.5)
               .color(this.palette().divider)
               .margin({ left: 48, right: 14 })
           }
