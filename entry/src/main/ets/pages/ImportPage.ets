@@ -541,7 +541,7 @@ struct ImportPage {
                     .width(24)
                   Column({ space: 2 }) {
                     Text('选择备份文件').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-                    Text('支持本应用、Aegis、2FAS、Bitwarden 等').fontSize(12).fontColor(this.palette().textSecondary)
+                    Text('支持本应用、Aegis、2FAS、Bitwarden 及通用 JSON').fontSize(12).fontColor(this.palette().textSecondary)
                   }
                   .alignItems(HorizontalAlign.Start)
                   .layoutWeight(1)

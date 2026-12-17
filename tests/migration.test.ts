@@ -307,3 +307,112 @@ test('Deduplicator detects new, exact duplicates, metadata conflicts, name confl
   assert.equal(plan.toUpdate[0].counter, 12);
   assert.equal(plan.toUpdate[0].isPinned, true);
 });
+
+test('Generic JSON importer supports Authen, andOTP/Raivo arrays, Stratum, FreeOTP+ byte arrays, BOM, and generic items', async () => {
+  // 1. User-provided Authen JSON format (with UTF-8 BOM)
+  const authenJson = '\uFEFF' + JSON.stringify({
+    version: 1,
+    app: 'Authen',
+    exportTime: '2026-12-16T10:33:36.040Z',
+    accounts: [
+      {
+        id: '17827166180546z2qyey',
+        issuer: 'jump server aaa',
+        accountName: 'aaaaa.com',
+        secret: 'aaa'
+      },
+      {
+        id: '2',
+        issuer: 'GitHub',
+        accountName: 'dev@example.com',
+        secret: 'JBSWY3DPEHPK3PXP',
+        period: 30,
+        digits: 6
+      }
+    ]
+  });
+  const authenRes = await autoImportText(authenJson, cryptoProvider);
+  assert.equal(authenRes.format, 'generic-json');
+  assert.equal(authenRes.entries.length, 2);
+  assert.equal(authenRes.entries[0].issuer, 'jump server aaa');
+  assert.equal(authenRes.entries[0].accountName, 'aaaaa.com');
+  assert.equal(authenRes.entries[0].secret, 'AAA');
+  assert.equal(authenRes.entries[1].issuer, 'GitHub');
+  assert.equal(authenRes.entries[1].iconKey, 'github');
+
+  // 2. Top-level JSON array (andOTP / Raivo OTP style)
+  const arrayJson = JSON.stringify([
+    {
+      secret: 'JBSWY3DPEHPK3PXP',
+      label: 'Cloudflare:ops@ex.com',
+      digits: 6,
+      type: 'TOTP',
+      algorithm: 'SHA256',
+      timer: 30,
+      tags: ['运维']
+    }
+  ]);
+  const arrayRes = await autoImportText(arrayJson, cryptoProvider);
+  assert.equal(arrayRes.format, 'generic-json');
+  assert.equal(arrayRes.entries.length, 1);
+  assert.equal(arrayRes.entries[0].issuer, 'Cloudflare');
+  assert.equal(arrayRes.entries[0].accountName, 'ops@ex.com');
+  assert.equal(arrayRes.entries[0].algorithm, 'SHA256');
+  assert.equal(arrayRes.entries[0].groupName, '运维');
+
+  // 3. Stratum / Authenticator Pro (PascalCase + numeric enums)
+  const stratumJson = JSON.stringify({
+    Authenticators: [
+      {
+        Type: 4,
+        Issuer: 'Steam',
+        Username: 'player1',
+        Secret: 'HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ',
+        Algorithm: 0,
+        Digits: 5,
+        Period: 30
+      }
+    ]
+  });
+  const stratumRes = await autoImportText(stratumJson, cryptoProvider);
+  assert.equal(stratumRes.format, 'generic-json');
+  assert.equal(stratumRes.entries.length, 1);
+  assert.equal(stratumRes.entries[0].type, 'STEAM');
+  assert.equal(stratumRes.entries[0].digits, 5);
+
+  // 4. FreeOTP+ byte array secret (signed int8 bytes for "Hello!" -> JBSWY3DPEE)
+  const freeOtpJson = JSON.stringify({
+    tokens: [
+      {
+        issuerExt: 'GitLab',
+        label: 'alice',
+        secret: [72, 101, 108, 108, 111, 33],
+        type: 'TOTP',
+        algo: 'SHA1',
+        digits: 6,
+        period: 30
+      }
+    ]
+  });
+  const freeOtpRes = await autoImportText(freeOtpJson, cryptoProvider);
+  assert.equal(freeOtpRes.format, 'generic-json');
+  assert.equal(freeOtpRes.entries.length, 1);
+  assert.equal(freeOtpRes.entries[0].issuer, 'GitLab');
+  assert.equal(freeOtpRes.entries[0].secret, 'JBSWY3DPEE');
+
+  // 5. Generic { items: [...] } should NOT be swallowed by Bitwarden adapter
+  const genericItemsJson = JSON.stringify({
+    items: [
+      {
+        issuer: 'JumpServer',
+        account: 'root@prod',
+        secret: 'JBSWY3DPEHPK3PXP'
+      }
+    ]
+  });
+  const itemsRes = await autoImportText(genericItemsJson, cryptoProvider);
+  assert.equal(itemsRes.format, 'generic-json');
+  assert.equal(itemsRes.entries.length, 1);
+  assert.equal(itemsRes.entries[0].issuer, 'JumpServer');
+  assert.equal(itemsRes.entries[0].accountName, 'root@prod');
+});

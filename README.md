@@ -1,78 +1,93 @@
-# 零钥 2FA (ZeroKey)
+# 2FA密钥
 
-纯血鸿蒙（HarmonyOS 5 / 6 / 7，API 12+）**零联网、纯本地离线**两步验证器。
+专为纯血鸿蒙（HarmonyOS 5 / 6 / 7，API 12+）打造的**零联网、纯本地离线**两步验证器（Two-Factor Authentication）。
 
+- **应用名称**：`2FA密钥`
 - **包名（BundleName）**：`io.github.zhihuihu.zerokey`
-- **最低兼容版本**：`HarmonyOS 5.0.0 (API 12)`，向下兼容鸿蒙 5 / 6 / 7 全系列
-- **核心理念**：不申请任何网络权限（无 `ohos.permission.INTERNET`），应用在设备的本地加密库中保存密钥。
+- **最低兼容版本**：`HarmonyOS 5.0.0 (API 12)`，支持鸿蒙 5 / 6 / 7
+- **隐私原则**：不申请任何网络权限（无 `ohos.permission.INTERNET`），所有账号密钥仅加密保存在本机设备。
 
 ---
 
 ## 核心特性
 
-### 1. 标准与主流算法全支持
-- **TOTP (RFC 6238)** & **HOTP (RFC 4226)**：完整支持 `SHA1` / `SHA256` / `SHA512`，`6` / `8` 位，自定义周期（30s / 60s 等）。
+### 1. 标准协议与动态口令
+- **TOTP (RFC 6238)** & **HOTP (RFC 4226)**：支持 `SHA1` / `SHA256` / `SHA512`，`6` / `8` 位，自定义刷新周期（30s / 60s 等）。
 - **Steam Guard**：原生支持 5 位字母数字令牌。
-- 倒计时最后 5 秒自动预警并展示**「下一码预览」**，支持**点击隐藏/显示防窥屏**与**复制后自动清除剪贴板**。
+- 倒计时最后 5 秒提醒并显示**下一码预览**，支持**隐藏验证码防窥屏**与**复制后自动清理剪贴板**。
+- 原生鸿蒙动效体验：数字翻转过渡、弹性回弹列表、长按悬浮上下文菜单与平滑环形倒计时进度。
 
-### 2. 纵深本地安全架构
-- **HUKS 硬件信封加密**：在 TEE 安全环境中生成不可导出的 AES-256-GCM 主密钥（KEK）包裹数据密钥（DEK）。
-- **双重加密数据库**：RDB 开启 `S4` 级库加密 + 每条令牌 `secret` 独立随机 IV 的 AES-256-GCM 字段加密。
-- **全局锁屏与敏感操作验证**：屏幕保护默认开启，应用锁默认关闭。查看已存密钥和明文导出（二维码、链接、备份文件）默认使用设备身份验证，可在「设置 → 隐私与安全 → 敏感操作验证」统一调整。回收站保留 30 天并支持删除撤销。
+### 2. 本地安全架构
+- **HUKS 硬件信封加密**：在系统安全环境（TEE）内生成不可导出的 AES-256-GCM 主密钥（KEK）包裹数据密钥（DEK）。
+- **双重本地加密**：ArkData RDB 开启 `S4` 级加密存储，每条令牌的 `secret` 使用独立随机 IV 进行 AES-256-GCM 加密。
+- **本机防护选项**：支持应用锁（人脸/指纹/设备锁屏密码）及可配置自动锁定超时、敏感操作二次验证、屏幕防截屏保护（`PRIVACY_WINDOW`）、回收站 30 天误删恢复与一键清空本地数据。
 
-### 3. 全主流 2FA 扫码与文本/文件导入导出兼容
+### 3. 账号管理与品牌图标
+- 内置 **44 个**常见国内外服务全铺满矢量品牌图标，支持自动识别匹配及编辑页快捷切换。
+- 支持自定义分组（支持就地重命名与快速建组）、置顶排序、左滑快捷操作与关键词搜索。
+
+### 4. 主流 2FA 导入与导出兼容
 
 | 格式 / 来源 App | 导入 | 导出 | 说明 |
 | :--- | :---: | :---: | :--- |
-| **零钥加密文本块** (`.zkbak` / 复制文本) | ✅ | ✅ | PBKDF2-HMAC-SHA256 + AES-256-GCM，可安全复制到备忘录/邮件/微信收藏 |
-| **零钥明文备份** (`.json`) | ✅ | ✅ | 在「创建备份」选择「明文备份」。文件包含账号密钥，恢复时无需备份口令 |
-| **Google Authenticator** (`otpauth-migration://`) | ✅ | ✅ | 轻量 Protobuf 编解码，支持**多张迁移二维码连扫合并**及**分批二维码/文本导出** |
-| **通用明文 URI 列表** (`otpauth://`) | ✅ | ✅ | 支持一键复制为多行文本或文件，兼容 Ente Auth / FreeOTP+ / Stratum 等 |
+| **本应用加密文本备份** (`.zkbak` / 文本) | ✅ | ✅ | PBKDF2-HMAC-SHA256 + AES-256-GCM，可安全复制存档或导出文件 |
+| **本应用明文备份** (`.json`) | ✅ | ✅ | 完整保留账号元数据，恢复时无需口令 |
+| **Google Authenticator** (`otpauth-migration://`) | ✅ | ✅ | 轻量 Protobuf 编解码，支持多张迁移二维码连扫合并及分批二维码/文本导出 |
+| **通用明文 URI 列表** (`otpauth://`) | ✅ | ✅ | 一键复制多行文本或文件，兼容主流标准验证器 |
 | **Aegis Authenticator** (明文 & 加密 JSON) | ✅ | ✅ | 内置纯 ArkTS RFC 7914 Scrypt，支持直接解密导入 Aegis 加密库 |
 | **2FAS Auth** (明文 & 加密 `.2fas`) | ✅ | — | 支持直接解密 PBKDF2 + AES-256-GCM 加密 `.2fas` 备份 |
 | **Bitwarden / Vaultwarden** (JSON & CSV) | ✅ | — | 自动解析 `otpauth://`、裸密钥与 `steam://` |
 | **1Password** (CSV) | ✅ | — | 自动识别 OTP 列与 `otpauth://` 字段 |
-| **相册图片二维码** | ✅ | — | 调用系统 PhotoViewPicker + ScanKit 离线识图 |
+| **通用第三方 JSON**（Authen / andOTP / Raivo / Stratum / FreeOTP+ 等） | ✅ | — | 自动探测常见字段与顶层数组/嵌套结构，兼容字节数组密钥与 UTF-8 BOM |
+| **相册图片二维码** | ✅ | — | 调用系统 PhotoViewPicker + ScanKit 离线识别 |
 
-所有导入方式均汇总至**「导入预览与指纹去重」**确认列表，自动区分新增、完全重复与密钥冲突。
+所有批量导入均经过**预览与指纹去重**流程，自动识别新增项、完全重复项与密钥冲突项。
 
 ---
 
 ## 工程结构
 
 ```text
-├── AppScope/                # 全局应用配置（包名 io.github.zhihuihu.zerokey，图标与多语言）
+├── AppScope/                # 应用级全局配置（包名、图标与多语言资源）
 ├── core/                    # @zerokey/core 纯 ArkTS 核心引擎 HAR（零平台依赖，可独立单测）
 │   ├── Index.ets            # HAR 公共导出入口
 │   └── src/main/ets/
-│       ├── models/          # 领域模型 & 内置 40+ 国内外主流品牌视觉匹配
+│       ├── models/          # 领域模型 & 内置 44+ 品牌视觉匹配规则
 │       ├── crypto/          # Base32/Base64/UTF-8 · SHA1/256/512 · HMAC · Scrypt · TOTP/HOTP/Steam
 │       ├── protocol/        # otpauth:// 与 Google Migration Protobuf 编解码
-│       └── migration/       # 加密文本备份 · Aegis · 2FAS · Bitwarden · 1Password · 自动探测 · 去重
-├── entry/                   # 纯血鸿蒙主应用 HAP（API 12+）
+│       └── migration/       # 加密/明文备份 · Aegis · 2FAS · Bitwarden · 1Password · 通用 JSON · 去重
+├── entry/                   # 纯血鸿蒙主应用 HAP（Stage 模型，API 12+）
 │   └── src/main/ets/
-│       ├── entryability/    # 窗口隐私模式 & 后台自动锁定
-│       ├── services/        # CryptoArchitectureKit / HUKS / RDB / UserAuth / ScanKit / FileKit
-│       ├── components/      # OtpCard / LockOverlay
-│       └── pages/           # 首页 / 手动编辑 / 导入与文本导出 / 回收站 / 设置
-└── tests/                   # Node.js 24 本地单元测试（无需 DevEco Studio 即可验证核心引擎）
+│       ├── entryability/    # 应用生命周期、沉浸式窗口与隐私保护模式
+│       ├── services/        # HUKS / CryptoArchitectureKit / RDB / UserAuth / ScanKit / FileKit
+│       ├── components/      # OtpCard / BrandIconResolver / GroupManagerView / LockOverlay / SheetHeader
+│       ├── pages/           # 首页 / 添加与编辑 / 备份与迁移 / 导入预览 / 回收站 / 设置
+│       └── theme/           # 浅色与深色模式主题系统
+├── scripts/                 # 品牌图标生成与本地测试加载脚本
+└── tests/                   # Node.js 单元测试（不依赖 DevEco Studio）
 ```
 
 ---
 
-## 本地测试与构建指南
+## 本地测试与构建
 
-### 1. 无需 DevEco Studio 运行核心单元测试
-确保本地已安装 Node.js 24+，在根目录直接执行：
+### 1. 运行核心单元测试
+安装 Node.js 20+（推荐 Node.js 24），在项目根目录执行：
 
 ```bash
 npm test
 ```
 
-测试涵盖 RFC 4226 / RFC 6238 官方测试向量（SHA1/SHA256/SHA512）、RFC 7914 Scrypt、Steam Guard、Google Authenticator 多码 Protobuf 编解码、以及全部主流 2FA 加密/明文导入导出格式。
+涵盖 RFC 4226 / RFC 6238 官方测试向量、RFC 7914 Scrypt、Steam Guard、Google Authenticator 多码 Protobuf 编解码，以及全部主流导入导出与去重逻辑。
 
-### 2. 使用 DevEco Studio 构建纯血鸿蒙真机包
-1. 安装最新版 **DevEco Studio**（含 HarmonyOS SDK API 12+ / 鸿蒙 5~7 SDK）。
-2. 选择 **File -> Open** 打开本工程目录 `d:\my\ai\2FA`。
-3. 点击 **File -> Project Structure -> Signing Configs** 勾选自动签名（真机调试）或配置华为 AGC 正式发布证书。
-4. 运行 `entry` 模块到纯血鸿蒙真机或模拟器，或执行 **Build -> Build Hap(s)/APP(s)** 生成上架华为应用市场的 `.app` 包。
+### 2. 使用 DevEco Studio 构建与调试
+1. 安装 **DevEco Studio 5+**（包含 HarmonyOS API 12+ SDK）。
+2. 选择 **File → Open** 打开本项目根目录。
+3. 在 **File → Project Structure → Signing Configs** 配置自动签名（真机调试）或华为应用市场发布证书。
+4. 运行 `entry` 模块到纯血鸿蒙真机/模拟器，或执行 **Build → Build Hap(s)/APP(s)** 生成上架用的 `.app` 发布包。
+
+---
+
+## 开源协议
+
+本项目基于 [MIT License](./LICENSE) 开源。

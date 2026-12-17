@@ -69,6 +69,7 @@ export { isAegisJson, parseAegisJson, exportAegisPlainJson } from './src/main/et
 export { isTwoFasJson, parseTwoFasJson } from './src/main/ets/migration/TwoFasAdapter';
 export { isBitwardenJson, parseBitwardenJson, parseBitwardenCsv } from './src/main/ets/migration/BitwardenAdapter';
 export { parseOnePasswordCsv } from './src/main/ets/migration/OnePasswordAdapter';
+export { parseGenericJson } from './src/main/ets/migration/GenericJsonAdapter';
 export { autoImportText } from './src/main/ets/migration/AutoImporter';
 export type { AppliedImportPlan } from './src/main/ets/migration/Deduplicator';
 export {

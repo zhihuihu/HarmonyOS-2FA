@@ -4,6 +4,7 @@
 .sign/
 build/
 **/build/
+**/BuildProfile.ets
 oh_modules/
 **/oh_modules/
 local.properties
@@ -16,7 +17,8 @@ local.properties
 *.cer
 *.csr
 
-# Temporary design mockups / archives
+# Release & AppGallery assets / local mockups
+release-assets/
 design/
 
 # Node / local test artifacts

@@ -15,7 +15,7 @@
       <stop offset="45%" stop-color="#60A5FA" stop-opacity="0.35"/>
       <stop offset="100%" stop-color="#1D4ED8" stop-opacity="0.2"/>
     </linearGradient>
-    <linearGradient id="keyWhite" x1="20%" y1="0%" x2="80%" y2="100%">
+    <linearGradient id="keyWhite" gradientUnits="userSpaceOnUse" x1="416" y1="346" x2="608" y2="710">
       <stop offset="0%" stop-color="#FFFFFF"/>
       <stop offset="100%" stop-color="#E6F0FF"/>
     </linearGradient>

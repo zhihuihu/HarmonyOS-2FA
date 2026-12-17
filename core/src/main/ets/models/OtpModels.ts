@@ -58,6 +58,7 @@ export type ImportSourceFormat =
   | 'bitwarden-json'
   | 'bitwarden-csv'
   | '1password-csv'
+  | 'generic-json'
   | 'raw-secret'
   | 'unknown';
 

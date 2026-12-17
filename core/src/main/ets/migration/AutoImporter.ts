@@ -9,6 +9,7 @@ import type { ImportParseResult } from '../models/OtpModels';
 import { isAegisJson, parseAegisJson } from './AegisAdapter';
 import { isBitwardenJson, parseBitwardenCsv, parseBitwardenJson } from './BitwardenAdapter';
 import { importEncryptedTextBackup, isZeroKeyEncryptedBackup } from './EncryptedTextBackup';
+import { parseGenericJson } from './GenericJsonAdapter';
 import { parseOnePasswordCsv } from './OnePasswordAdapter';
 import { isTwoFasJson, parseTwoFasJson } from './TwoFasAdapter';
 import { parseUriListText } from './UriListAdapter';
@@ -19,7 +20,7 @@ export async function autoImportText(
   crypto: CryptoProvider,
   password?: string
 ): Promise<ImportParseResult> {
-  const trimmed = rawContent.trim();
+  const trimmed = rawContent.replace(/^\uFEFF/, '').trim();
   if (!trimmed) {
     return {
       format: 'unknown',
@@ -29,26 +30,44 @@ export async function autoImportText(
     };
   }
 
-  // Match structured JSON before inspecting text that may appear inside a backup note.
-  if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
-    let parsedObj: object | null = null;
+  // Match structured JSON (object or top-level array) before inspecting raw text.
+  if (
+    (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
+    (trimmed.startsWith('[') && trimmed.endsWith(']'))
+  ) {
+    let parsedJson: unknown = null;
     try {
-      parsedObj = JSON.parse(trimmed) as object;
+      parsedJson = JSON.parse(trimmed) as unknown;
     } catch {
-      parsedObj = null;
+      parsedJson = null;
     }
-    if (parsedObj !== null) {
-      if (isZeroKeyBackupPayload(parsedObj)) {
-        return importPlainTextBackup(parsedObj);
+    if (parsedJson !== null && typeof parsedJson === 'object') {
+      if (!Array.isArray(parsedJson)) {
+        const parsedObj = parsedJson as object;
+        if (isZeroKeyBackupPayload(parsedObj)) {
+          return importPlainTextBackup(parsedObj);
+        }
+        if (isAegisJson(parsedObj)) {
+          return parseAegisJson(trimmed, password, crypto);
+        }
+        if (isTwoFasJson(parsedObj)) {
+          return parseTwoFasJson(trimmed, password, crypto);
+        }
+        if (isBitwardenJson(parsedObj)) {
+          const bwResult = parseBitwardenJson(trimmed);
+          if (bwResult.entries.length > 0) {
+            return bwResult;
+          }
+          const genericFallback = parseGenericJson(parsedJson);
+          if (genericFallback !== null) {
+            return genericFallback;
+          }
+          return bwResult;
+        }
       }
-      if (isAegisJson(parsedObj)) {
-        return parseAegisJson(trimmed, password, crypto);
-      }
-      if (isTwoFasJson(parsedObj)) {
-        return parseTwoFasJson(trimmed, password, crypto);
-      }
-      if (isBitwardenJson(parsedObj)) {
-        return parseBitwardenJson(trimmed);
+      const genericResult = parseGenericJson(parsedJson);
+      if (genericResult !== null) {
+        return genericResult;
       }
     }
   }
@@ -100,7 +119,7 @@ export async function autoImportText(
   return {
     format: 'unknown',
     entries: [],
-    warnings: ['未能识别该数据格式，支持：本应用备份、otpauth://、Google迁移码、Aegis、2FAS、Bitwarden、1Password'],
+    warnings: ['未能识别该数据格式，支持：本应用备份、otpauth://、Google迁移码、Aegis、2FAS、Bitwarden、1Password 及通用 JSON'],
     requiresPassword: false
   };
 }
