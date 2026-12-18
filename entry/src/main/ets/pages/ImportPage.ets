@@ -330,14 +330,8 @@ struct ImportPage {
     }
   }
 
-  private async handlePasteOnce(): Promise<void> {
-    const clip = await this.store.transfer.readClipboardText();
-    if (!clip || !clip.trim()) {
-      this.showPasteBox = true;
-      this.toast('剪贴板为空，可手动粘贴文本');
-      return;
-    }
-    await this.handleIncomingPayload(clip);
+  private handlePasteOnce(): void {
+    this.showPasteBox = !this.showPasteBox;
   }
 
   private async handleScanMigrationQr(): Promise<void> {
@@ -659,13 +653,40 @@ struct ImportPage {
                     .backgroundColor(this.palette().subtleSurface)
                     .borderRadius(12)
                     .onChange((v: string) => { this.rawText = v; })
-                  Button('解析内容')
-                    .width('100%')
-                    .height(44)
-                    .fontColor(this.palette().onPrimary)
-                    .backgroundColor(this.palette().primary)
-                    .borderRadius(12)
-                    .onClick(() => { this.parseCurrentRawText(); })
+                  Row({ space: 10 }) {
+                    PasteButton({ icon: PasteIconStyle.LINES, text: PasteDescription.PASTE, buttonType: ButtonType.Normal })
+                      .height(44)
+                      .borderRadius(12)
+                      .fontSize(14)
+                      .iconSize(16)
+                      .fontColor(this.palette().primary)
+                      .iconColor(this.palette().primary)
+                      .backgroundColor(this.palette().primarySoft)
+                      .padding({ left: 16, right: 16 })
+                      .onClick(async (_event: ClickEvent, result: PasteButtonOnClickResult) => {
+                        if (result === PasteButtonOnClickResult.SUCCESS) {
+                          const clip = await this.store.transfer.readClipboardText();
+                          if (clip && clip.trim()) {
+                            await this.handleIncomingPayload(clip);
+                          } else {
+                            this.toast('剪贴板为空');
+                          }
+                        } else {
+                          this.toast('请长按上方输入框手动粘贴');
+                        }
+                      })
+
+                    Button('解析内容')
+                      .layoutWeight(1)
+                      .height(44)
+                      .fontSize(15)
+                      .fontWeight(FontWeight.Medium)
+                      .fontColor(this.palette().onPrimary)
+                      .backgroundColor(this.palette().primary)
+                      .borderRadius(12)
+                      .onClick(() => { this.parseCurrentRawText(); })
+                  }
+                  .width('100%')
                 }
                 .width('100%')
                 .padding(16)

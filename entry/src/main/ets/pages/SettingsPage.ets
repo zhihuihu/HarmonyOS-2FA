@@ -25,6 +25,7 @@ struct SettingsPage {
   @State showWipeConfirmSheet: boolean = false;
   @State isWiping: boolean = false;
   @State isSavingSettings: boolean = false;
+  @State isTogglingAppLock: boolean = false;
 
   onPageShow(): void {
     this.syncState();
@@ -102,7 +103,7 @@ struct SettingsPage {
   }
 
   private async handleToggleAppLock(targetState: boolean): Promise<void> {
-    if (this.settings.biometricLockEnabled === targetState) {
+    if (this.isTogglingAppLock || this.settings.biometricLockEnabled === targetState) {
       return;
     }
     if (targetState && !this.store.auth.canUseDeviceAuth()) {
@@ -110,6 +111,7 @@ struct SettingsPage {
       this.syncState();
       return;
     }
+    this.isTogglingAppLock = true;
     this.store.beginExternalSystemFlow();
     try {
       const outcome = await this.store.auth.authenticateDetailed(
@@ -129,6 +131,7 @@ struct SettingsPage {
         this.toast(targetState ? '已开启应用锁' : '已关闭应用锁');
       }
     } finally {
+      this.isTogglingAppLock = false;
       this.store.endExternalSystemFlow();
     }
   }
@@ -159,7 +162,7 @@ struct SettingsPage {
 
         Toggle({ type: ToggleType.Switch, isOn: this.settings.biometricLockEnabled })
           .selectedColor(this.palette().primary)
-          .enabled(!this.isSavingSettings)
+          .enabled(!this.isSavingSettings && !this.isTogglingAppLock)
           .onChange((isOn: boolean) => { this.handleToggleAppLock(isOn); })
       }
       .width('100%')

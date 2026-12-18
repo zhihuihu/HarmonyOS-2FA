@@ -77,6 +77,8 @@ export class VaultStore {
   private externalSystemFlowEndTimer: number = -1;
   private importSession: InMemoryImportSession | null = null;
   private lastAddedAccountId: string = '';
+  private lockCycleEpoch: number = 0;
+  private lastAutoPromptedLockEpoch: number = -1;
 
   static getInstance(): VaultStore {
     if (VaultStore.instance === null) {
@@ -100,6 +102,9 @@ export class VaultStore {
       await this.repo.init(context);
       await this.refreshAccounts();
       this.initialized = true;
+      if (this.settings.biometricLockEnabled) {
+        this.lockCycleEpoch++;
+      }
       AppStorage.setOrCreate<boolean>('isVaultLocked', this.settings.biometricLockEnabled);
       AppStorage.setOrCreate<string>('vaultLoadState', 'ready');
     } catch (err) {
@@ -205,8 +210,20 @@ export class VaultStore {
       this.clearImportSession();
       this.bumpHideEpoch();
       this.bumpSensitiveClearEpoch();
+      this.lockCycleEpoch++;
       AppStorage.setOrCreate<boolean>('isVaultLocked', true);
     }
+  }
+
+  tryClaimAutoUnlockPrompt(): boolean {
+    if (!AppStorage.get<boolean>('isVaultLocked') || AppStorage.get<boolean>('isBackgroundBlur')) {
+      return false;
+    }
+    if (this.lastAutoPromptedLockEpoch === this.lockCycleEpoch) {
+      return false;
+    }
+    this.lastAutoPromptedLockEpoch = this.lockCycleEpoch;
+    return true;
   }
 
   // Memory-only import session handoff (secrets never placed in router params)

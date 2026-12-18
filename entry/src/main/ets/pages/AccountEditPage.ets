@@ -292,6 +292,7 @@ struct AccountEditPage {
       return;
     }
     const epoch = this.sensitiveActionEpoch;
+    const sheetClosedAt = Date.now();
     this.isHandlingSensitiveAction = true;
     this.showExportConfirmSheet = false;
 
@@ -302,7 +303,18 @@ struct AccountEditPage {
       }
       const uri = buildOtpAuthUri(account);
       if (kind === 'qr') {
-        const qr = await this.store.scan.createQrPixelMap(uri, 560);
+        let qr: image.PixelMap | null = null;
+        try {
+          qr = await this.store.scan.createQrPixelMap(uri, 560);
+        } catch {
+          qr = null;
+        }
+        const remain = 220 - (Date.now() - sheetClosedAt);
+        if (remain > 0) {
+          await new Promise<void>((resolve: () => void) => {
+            setTimeout(() => { resolve(); }, remain);
+          });
+        }
         if (this.sensitiveActionEpoch === epoch && !this.isVaultLocked) {
           this.qrPixelMap = qr;
           this.showQrSheet = true;
@@ -369,12 +381,20 @@ struct AccountEditPage {
         onClose: () => { this.clearSensitiveOutputs(); }
       })
 
-      if (this.qrPixelMap) {
+      if (this.editingAccount) {
         Column() {
-          Image(this.qrPixelMap)
-            .width('100%')
-            .aspectRatio(1)
-            .objectFit(ImageFit.Contain)
+          if (this.qrPixelMap) {
+            Image(this.qrPixelMap)
+              .width('100%')
+              .aspectRatio(1)
+              .objectFit(ImageFit.Contain)
+          } else {
+            QRCode(buildOtpAuthUri(this.editingAccount))
+              .width('100%')
+              .aspectRatio(1)
+              .color('#000000')
+              .backgroundColor('#FFFFFF')
+          }
         }
         .width('100%')
         .constraintSize({ maxWidth: 254 })
@@ -711,16 +731,22 @@ struct AccountEditPage {
                 Row() {
                   Text('密钥').fontSize(12).fontColor(this.palette().textSecondary).layoutWeight(1)
                   if (!this.editingAccount || this.replacingSecret) {
-                    Button('从剪贴板粘贴')
-                      .height(26)
+                    PasteButton({ text: PasteDescription.PASTE, buttonType: ButtonType.Capsule })
                       .fontSize(12)
                       .fontColor(this.palette().primary)
-                      .backgroundColor(Color.Transparent)
-                      .padding({ left: 4, right: 0 })
-                      .onClick(async () => {
-                        const clip = await this.store.transfer.readClipboardText();
-                        if (clip) {
-                          this.secretInput = clip.trim();
+                      .backgroundColor(this.palette().primarySoft)
+                      .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+                      .onClick(async (_event: ClickEvent, result: PasteButtonOnClickResult) => {
+                        if (result === PasteButtonOnClickResult.SUCCESS) {
+                          const clip = await this.store.transfer.readClipboardText();
+                          if (clip && clip.trim()) {
+                            this.secretInput = clip.trim();
+                            this.toast('已从剪贴板粘贴');
+                          } else {
+                            this.toast('剪贴板为空');
+                          }
+                        } else {
+                          this.toast('请长按输入框手动粘贴');
                         }
                       })
                   } else {

@@ -16,6 +16,12 @@ export class TransferService {
       const sysPasteboard = pasteboard.getSystemPasteboard();
       const data = pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, text);
       await sysPasteboard.setData(data);
+      let changeCountAfterWrite = -1;
+      try {
+        changeCountAfterWrite = sysPasteboard.getChangeCount();
+      } catch {
+        changeCountAfterWrite = -1;
+      }
 
       if (this.clearTimerId !== -1) {
         clearTimeout(this.clearTimerId);
@@ -28,6 +34,12 @@ export class TransferService {
             return;
           }
           try {
+            if (changeCountAfterWrite >= 0) {
+              if (sysPasteboard.getChangeCount() === changeCountAfterWrite) {
+                await sysPasteboard.clearData();
+              }
+              return;
+            }
             const current = await sysPasteboard.getData();
             if (current.getPrimaryText() === text) {
               await sysPasteboard.clearData();
