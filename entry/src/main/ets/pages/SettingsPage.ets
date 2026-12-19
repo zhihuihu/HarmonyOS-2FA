@@ -1,8 +1,18 @@
+import { bundleManager } from '@kit.AbilityKit';
 import { GroupManagerView, groupManagerSheetOptions } from '../components/GroupManagerView';
 import { LockOverlay } from '../components/LockOverlay';
 import { contentSheetOptions, SheetHeader } from '../components/SheetHeader';
 import { AppSettings, VaultStore } from '../services/VaultStore';
 import { getThemePalette, ThemePalette, triggerSoftHaptic } from '../theme/AppTheme';
+
+function resolveAppVersionName(): string {
+  try {
+    const info = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
+    return info.versionName || '1.1.0';
+  } catch {
+    return '1.1.0';
+  }
+}
 
 @Entry
 @Component
@@ -26,6 +36,7 @@ struct SettingsPage {
   @State isWiping: boolean = false;
   @State isSavingSettings: boolean = false;
   @State isTogglingAppLock: boolean = false;
+  private readonly appVersionName: string = resolveAppVersionName();
 
   onPageShow(): void {
     this.syncState();
@@ -360,7 +371,7 @@ struct SettingsPage {
         .fontWeight(FontWeight.Bold)
         .fontColor(this.palette().textPrimary)
 
-      Text('版本 1.0.0')
+      Text(`版本 ${this.appVersionName}`)
         .fontSize(12)
         .fontColor(this.palette().textSecondary)
 
@@ -651,7 +662,7 @@ struct SettingsPage {
                   .width(24)
                 Column({ space: 2 }) {
                   Text('关于玄匣2FA').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-                  Text('版本 1.0.0').fontSize(12).fontColor(this.palette().textSecondary)
+                  Text(`版本 ${this.appVersionName}`).fontSize(12).fontColor(this.palette().textSecondary)
                 }
                 .alignItems(HorizontalAlign.Start)
                 .layoutWeight(1)

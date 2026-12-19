@@ -63,6 +63,7 @@ struct AccountEditPage {
   @State isHandlingSensitiveAction: boolean = false;
 
   private sensitiveActionEpoch: number = 0;
+  private autoFilledIssuer: string = '';
 
   aboutToAppear(): void {
     this.availableGroups = this.store.getAllGroups();
@@ -126,6 +127,22 @@ struct AccountEditPage {
     try {
       this.getUIContext().getPromptAction().showToast({ message });
     } catch {}
+  }
+
+  private applyBrandIconSelection(opt: BrandIconOption): void {
+    this.selectedIconKey = opt.key;
+    if (!this.issuer.trim() || (this.autoFilledIssuer.length > 0 && this.issuer === this.autoFilledIssuer)) {
+      this.issuer = opt.label;
+      this.autoFilledIssuer = opt.label;
+    }
+  }
+
+  private applyAutoIconSelection(): void {
+    this.selectedIconKey = 'auto';
+    if (this.autoFilledIssuer.length > 0 && this.issuer === this.autoFilledIssuer) {
+      this.issuer = '';
+      this.autoFilledIssuer = '';
+    }
   }
 
   private getEffectiveIconKey(): string {
@@ -460,7 +477,7 @@ struct AccountEditPage {
           .borderRadius(16)
           .onClick(() => {
             triggerSoftHaptic();
-            this.selectedIconKey = 'auto';
+            this.applyAutoIconSelection();
             this.showIconPicker = false;
           })
       }
@@ -506,10 +523,7 @@ struct AccountEditPage {
             .backgroundColor(this.getEffectiveIconKey() === opt.key ? this.palette().primarySoft : Color.Transparent)
             .onClick(() => {
               triggerSoftHaptic();
-              this.selectedIconKey = opt.key;
-              if (!this.issuer.trim()) {
-                this.issuer = opt.label;
-              }
+              this.applyBrandIconSelection(opt);
               this.showIconPicker = false;
             })
           }
@@ -647,7 +661,7 @@ struct AccountEditPage {
                   .width(48)
                   .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
                   .onClick(() => {
-                    this.selectedIconKey = 'auto';
+                    this.applyAutoIconSelection();
                   })
 
                   ForEach(this.getQuickPickIcons(), (opt: BrandIconOption) => {
@@ -677,10 +691,7 @@ struct AccountEditPage {
                     .width(48)
                     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
                     .onClick(() => {
-                      this.selectedIconKey = opt.key;
-                      if (!this.issuer.trim()) {
-                        this.issuer = opt.label;
-                      }
+                      this.applyBrandIconSelection(opt);
                     })
                   }, (opt: BrandIconOption) => opt.key)
                 }
@@ -708,7 +719,12 @@ struct AccountEditPage {
                   .placeholderColor(this.palette().textTertiary)
                   .backgroundColor(this.palette().subtleSurface)
                   .borderRadius(12)
-                  .onChange((v: string) => { this.issuer = v; })
+                  .onChange((v: string) => {
+                    this.issuer = v;
+                    if (v !== this.autoFilledIssuer) {
+                      this.autoFilledIssuer = '';
+                    }
+                  })
               }
               .alignItems(HorizontalAlign.Start)
               .width('100%')
