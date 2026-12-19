@@ -15,6 +15,10 @@
     {
       "name": "perm_biometric_reason",
       "value": "用于通过人脸或指纹解锁本地 2FA 密钥库，保护您的账号安全。"
+    },
+    {
+      "name": "perm_persistent_data_reason",
+      "value": "用于将两步验证密钥安全持久化至系统关键资产库，防止误卸载后丢失数据。"
     }
   ]
 }

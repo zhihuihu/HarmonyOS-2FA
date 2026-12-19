@@ -215,6 +215,40 @@ export class VaultRepository {
     };
   }
 
+  /**
+   * Restores a full account record (preserving original ID, timestamps, pin state, and trash state)
+   * into the freshly initialized local RDB after app reinstall.
+   */
+  async restoreAccountRecord(account: OtpAccount): Promise<void> {
+    if (!this.rdbStore) {
+      throw new Error('VaultRepository not initialized');
+    }
+    const enc = await this.encryptSecret(account.secret);
+    const visual = resolveBrandVisual(account.issuer, account.accountName);
+    const bucket: relationalStore.ValuesBucket = {
+      id: account.id,
+      type: account.type,
+      issuer: account.issuer.trim(),
+      account_name: account.accountName.trim(),
+      secret_cipher: enc.cipher,
+      secret_iv: enc.iv,
+      secret_tag: enc.tag,
+      algorithm: account.algorithm,
+      digits: account.digits,
+      period: account.period,
+      counter: account.counter,
+      group_name: account.groupName ? account.groupName.trim() : '',
+      note: account.note || '',
+      icon_key: account.iconKey || visual.iconKey,
+      is_pinned: account.isPinned ? 1 : 0,
+      sort_order: account.sortOrder,
+      created_at: account.createdAt,
+      updated_at: account.updatedAt,
+      deleted_at: account.deletedAt
+    };
+    await this.rdbStore.insert(TABLE_ACCOUNTS, bucket);
+  }
+
   async updateAccount(account: OtpAccount, rewriteSecret: boolean = true): Promise<void> {
     if (!this.rdbStore) {
       return;

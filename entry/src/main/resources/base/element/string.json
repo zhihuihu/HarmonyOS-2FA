@@ -15,6 +15,10 @@
     {
       "name": "perm_biometric_reason",
       "value": "Used to unlock your local 2FA vault with face or fingerprint authentication."
+    },
+    {
+      "name": "perm_persistent_data_reason",
+      "value": "Used to store encrypted 2FA credentials in the system Asset Store so they can be restored after accidental uninstallation."
     }
   ]
 }

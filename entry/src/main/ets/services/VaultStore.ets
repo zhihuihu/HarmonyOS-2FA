@@ -8,6 +8,7 @@ import type { AuthOutcome } from './AuthService';
 import { AuthService } from './AuthService';
 import { HuksKeyService } from './HuksKeyService';
 import { NativeCryptoProvider } from './NativeCryptoProvider';
+import { PersistentAssetStore } from './PersistentAssetStore';
 import { ScanService } from './ScanService';
 import { TransferService } from './TransferService';
 import { VaultRepository } from './VaultRepository';
@@ -56,6 +57,7 @@ export class VaultStore {
   readonly auth: AuthService = new AuthService(this.crypto);
   readonly scan: ScanService = new ScanService();
   readonly transfer: TransferService = new TransferService();
+  readonly assetStore: PersistentAssetStore = new PersistentAssetStore();
 
   private context: common.Context | null = null;
   private mainWindow: window.Window | null = null;
@@ -101,6 +103,7 @@ export class VaultStore {
       await this.loadSettings();
       await this.repo.init(context);
       await this.refreshAccounts();
+      await this.reconcilePersistentAssets();
       this.initialized = true;
       if (this.settings.biometricLockEnabled) {
         this.lockCycleEpoch++;
@@ -339,7 +342,53 @@ export class VaultStore {
     return undefined;
   }
 
-  private async persistSavedGroups(): Promise<void> {
+  private async reconcilePersistentAssets(): Promise<void> {
+    const localAll = this.accounts.concat(this.trashAccounts);
+    const isFreshEmptyVault =
+      localAll.length === 0 && this.savedGroups.length === 0 && !this.defaultGroupDismissed;
+
+    if (isFreshEmptyVault) {
+      const persisted = await this.assetStore.loadAll();
+      const hasPersistedAccounts = persisted.accounts.length > 0;
+      const hasPersistedGroups =
+        persisted.hasMeta && (persisted.groups.length > 0 || persisted.defaultGroupDismissed);
+      if (!hasPersistedAccounts && !hasPersistedGroups) {
+        return;
+      }
+
+      const now = Date.now();
+      const retentionMs = 30 * 24 * 60 * 60 * 1000;
+      let restoredCount = 0;
+      for (let i = 0; i < persisted.accounts.length; i++) {
+        const acc = persisted.accounts[i];
+        if (acc.deletedAt !== null && now - acc.deletedAt > retentionMs) {
+          await this.assetStore.removeAccount(acc.id);
+          continue;
+        }
+        try {
+          await this.repo.restoreAccountRecord(acc);
+          restoredCount++;
+        } catch (err) {
+          hilog.warn(0x0000, 'ZeroKey', 'Restore account %{public}s failed', acc.id);
+        }
+      }
+
+      if (persisted.hasMeta) {
+        this.savedGroups = persisted.groups;
+        this.defaultGroupDismissed = persisted.defaultGroupDismissed;
+        await this.persistSavedGroupsToPrefsOnly();
+      }
+      await this.refreshAccounts();
+      hilog.info(0x0000, 'ZeroKey', 'Restored %{public}d accounts from AssetStore after reinstall', restoredCount);
+      return;
+    }
+
+    // Backfill existing local vault into AssetStore so previously created accounts survive future uninstalls
+    await this.assetStore.syncAll(localAll, this.savedGroups, this.defaultGroupDismissed);
+    hilog.info(0x0000, 'ZeroKey', 'Synced %{public}d accounts to AssetStore', localAll.length);
+  }
+
+  private async persistSavedGroupsToPrefsOnly(): Promise<void> {
     if (!this.context) {
       return;
     }
@@ -347,6 +396,11 @@ export class VaultStore {
     await pref.put(KEY_CUSTOM_GROUPS, JSON.stringify(this.savedGroups));
     await pref.put(KEY_DEFAULT_GROUP_DISMISSED, this.defaultGroupDismissed);
     await pref.flush();
+  }
+
+  private async persistSavedGroups(): Promise<void> {
+    await this.persistSavedGroupsToPrefsOnly();
+    await this.assetStore.saveMeta(this.savedGroups, this.defaultGroupDismissed);
   }
 
   getAllGroups(): string[] {
@@ -445,6 +499,7 @@ export class VaultStore {
     await this.persistSavedGroups();
     await this.repo.renameGroup(oldName, cleaned);
     await this.refreshAccounts();
+    await this.assetStore.syncAll(this.accounts.concat(this.trashAccounts), this.savedGroups, this.defaultGroupDismissed);
     return true;
   }
 
@@ -457,6 +512,7 @@ export class VaultStore {
     await this.persistSavedGroups();
     await this.repo.renameGroup(name, fallback);
     await this.refreshAccounts();
+    await this.assetStore.syncAll(this.accounts.concat(this.trashAccounts), this.savedGroups, this.defaultGroupDismissed);
     return true;
   }
 
@@ -471,48 +527,69 @@ export class VaultStore {
     }
     account.groupName = cleaned;
     await this.repo.updateAccount(account, false);
+    await this.assetStore.upsertAccount(account);
     await this.refreshAccounts();
   }
 
   async addAccount(entry: OtpEntryInput): Promise<OtpAccount> {
     const inserted = await this.repo.insertAccount(entry);
+    await this.assetStore.upsertAccount(inserted);
     await this.refreshAccounts();
     return inserted;
   }
 
   async saveAccount(account: OtpAccount, rewriteSecret: boolean = true): Promise<void> {
     await this.repo.updateAccount(account, rewriteSecret);
+    await this.assetStore.upsertAccount(account);
     await this.refreshAccounts();
   }
 
   async togglePin(account: OtpAccount): Promise<void> {
     account.isPinned = !account.isPinned;
     await this.repo.updateAccount(account, false);
+    await this.assetStore.upsertAccount(account);
     await this.refreshAccounts();
   }
 
   async stepHotp(account: OtpAccount): Promise<void> {
-    await this.repo.incrementHotpCounter(account.id, account.counter + 1);
+    const nextCounter = account.counter + 1;
+    await this.repo.incrementHotpCounter(account.id, nextCounter);
+    account.counter = nextCounter;
+    await this.assetStore.upsertAccount(account);
     await this.refreshAccounts();
   }
 
   async moveToTrash(id: string): Promise<void> {
     await this.repo.softDelete(id);
     await this.refreshAccounts();
+    for (let i = 0; i < this.trashAccounts.length; i++) {
+      if (this.trashAccounts[i].id === id) {
+        await this.assetStore.upsertAccount(this.trashAccounts[i]);
+        break;
+      }
+    }
   }
 
   async restoreFromTrash(id: string): Promise<void> {
     await this.repo.restore(id);
     await this.refreshAccounts();
+    for (let i = 0; i < this.accounts.length; i++) {
+      if (this.accounts[i].id === id) {
+        await this.assetStore.upsertAccount(this.accounts[i]);
+        break;
+      }
+    }
   }
 
   async deleteForever(id: string): Promise<void> {
     await this.repo.permanentDelete(id);
+    await this.assetStore.removeAccount(id);
     await this.refreshAccounts();
   }
 
   async wipeAllLocalData(): Promise<void> {
     await this.repo.deleteAllAccounts();
+    await this.assetStore.wipeAll();
     this.accounts = [];
     this.trashAccounts = [];
     this.savedGroups = [];
