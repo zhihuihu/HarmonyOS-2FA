@@ -81,6 +81,24 @@ export class VaultStore {
   private lastAddedAccountId: string = '';
   private lockCycleEpoch: number = 0;
   private lastAutoPromptedLockEpoch: number = -1;
+  private revisionSeq: number = 0;
+  private lastRenamedFrom: string = '';
+  private lastRenamedTo: string = '';
+
+  private bumpVaultRevision(): void {
+    this.revisionSeq++;
+    AppStorage.setOrCreate<number>('vaultRevision', this.revisionSeq);
+  }
+
+  consumeLastGroupRename(): [string, string] | null {
+    if (!this.lastRenamedFrom || !this.lastRenamedTo) {
+      return null;
+    }
+    const pair: [string, string] = [this.lastRenamedFrom, this.lastRenamedTo];
+    this.lastRenamedFrom = '';
+    this.lastRenamedTo = '';
+    return pair;
+  }
 
   static getInstance(): VaultStore {
     if (VaultStore.instance === null) {
@@ -282,7 +300,7 @@ export class VaultStore {
     if (hideChanged) {
       this.bumpHideEpoch();
     }
-    AppStorage.setOrCreate<number>('vaultRevision', Date.now());
+    this.bumpVaultRevision();
   }
 
   private async loadSettings(): Promise<void> {
@@ -322,7 +340,7 @@ export class VaultStore {
     }
     this.accounts = active;
     this.trashAccounts = trashed;
-    AppStorage.setOrCreate<number>('vaultRevision', Date.now());
+    this.bumpVaultRevision();
   }
 
   getActiveAccounts(): OtpAccount[] {
@@ -465,7 +483,7 @@ export class VaultStore {
       this.savedGroups.push(cleaned);
     }
     await this.persistSavedGroups();
-    AppStorage.setOrCreate<number>('vaultRevision', Date.now());
+    this.bumpVaultRevision();
     return true;
   }
 
@@ -498,6 +516,8 @@ export class VaultStore {
     }
     await this.persistSavedGroups();
     await this.repo.renameGroup(oldName, cleaned);
+    this.lastRenamedFrom = oldName;
+    this.lastRenamedTo = cleaned;
     await this.refreshAccounts();
     await this.assetStore.syncAll(this.accounts.concat(this.trashAccounts), this.savedGroups, this.defaultGroupDismissed);
     return true;
@@ -619,6 +639,6 @@ export class VaultStore {
     AppStorage.setOrCreate<string>('vaultLoadError', '');
     this.bumpHideEpoch();
     this.bumpSensitiveClearEpoch();
-    AppStorage.setOrCreate<number>('vaultRevision', Date.now());
+    this.bumpVaultRevision();
   }
 }

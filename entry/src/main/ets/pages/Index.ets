@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { curves, SymbolGlyphModifier } from '@kit.ArkUI';
+import { SymbolGlyphModifier } from '@kit.ArkUI';
 import { parseOtpAuthUri } from '@zerokey/core';
 import type { OtpAccount } from '@zerokey/core';
 import { GroupManagerView, groupManagerSheetOptions } from '../components/GroupManagerView';
@@ -25,6 +25,7 @@ struct Index {
   @StorageLink('vaultRevision') @Watch('onVaultChanged') vaultRevision: number = 0;
 
   @State accounts: OtpAccount[] = [];
+  @State filteredAccounts: OtpAccount[] = [];
   @State customGroups: string[] = [];
   @State selectedGroup: string = ALL_GROUP_FILTER;
   @State searchKeyword: string = '';
@@ -173,24 +174,20 @@ struct Index {
     } catch {}
   }
 
-  private syncFromStore(): void {
-    const active = this.store.getActiveAccounts();
-    this.accounts = active;
-    this.hideCodesByDefault = this.store.getSettings().hideCodesByDefault;
-    const allGroups = this.store.getAllGroups();
-    this.customGroups = allGroups;
-
-    if (this.selectedGroup !== ALL_GROUP_FILTER && allGroups.indexOf(this.selectedGroup) < 0) {
-      this.selectedGroup = ALL_GROUP_FILTER;
-    }
+  private scrollListToTop(): void {
+    this.headerBlurProgress = 0;
+    try {
+      this.listScroller.scrollTo({ xOffset: 0, yOffset: 0, animation: false });
+    } catch {}
   }
 
-  private getFilteredAccounts(): OtpAccount[] {
+  private rebuildFilteredAccounts(): void {
     const kw = this.searchKeyword.trim().toLowerCase();
     const out: OtpAccount[] = [];
     for (let i = 0; i < this.accounts.length; i++) {
       const a = this.accounts[i];
-      if (this.selectedGroup !== ALL_GROUP_FILTER && a.groupName !== this.selectedGroup) {
+      const accGroup = (a.groupName || '').trim();
+      if (this.selectedGroup !== ALL_GROUP_FILTER && accGroup !== this.selectedGroup) {
         continue;
       }
       if (kw) {
@@ -198,21 +195,52 @@ struct Index {
           a.issuer.toLowerCase().includes(kw) ||
           a.accountName.toLowerCase().includes(kw) ||
           a.note.toLowerCase().includes(kw) ||
-          a.groupName.toLowerCase().includes(kw);
+          accGroup.toLowerCase().includes(kw);
         if (!match) {
           continue;
         }
       }
       out.push(a);
     }
-    return out;
+    this.filteredAccounts = out;
+  }
+
+  private selectGroupFilter(nextGroup: string): void {
+    if (this.selectedGroup === nextGroup) {
+      this.scrollListToTop();
+      return;
+    }
+    this.selectedGroup = nextGroup;
+    this.hiddenNewAccountTip = false;
+    this.rebuildFilteredAccounts();
+    this.scrollListToTop();
+  }
+
+  private syncFromStore(): void {
+    const active = this.store.getActiveAccounts();
+    this.accounts = active;
+    this.hideCodesByDefault = this.store.getSettings().hideCodesByDefault;
+    const allGroups = this.store.getAllGroups();
+    this.customGroups = allGroups;
+
+    const renamed = this.store.consumeLastGroupRename();
+    if (renamed && this.selectedGroup === renamed[0] && allGroups.indexOf(renamed[1]) >= 0) {
+      this.selectedGroup = renamed[1];
+    } else if (this.selectedGroup !== ALL_GROUP_FILTER && allGroups.indexOf(this.selectedGroup) < 0) {
+      this.selectedGroup = ALL_GROUP_FILTER;
+    }
+
+    const prevCount = this.filteredAccounts.length;
+    this.rebuildFilteredAccounts();
+    if (this.filteredAccounts.length <= 2 || prevCount !== this.filteredAccounts.length) {
+      this.scrollListToTop();
+    }
   }
 
   private handleLocateNewAccount(accountId: string): void {
-    const filtered = this.getFilteredAccounts();
     let foundIdx = -1;
-    for (let i = 0; i < filtered.length; i++) {
-      if (filtered[i].id === accountId) {
+    for (let i = 0; i < this.filteredAccounts.length; i++) {
+      if (this.filteredAccounts[i].id === accountId) {
         foundIdx = i;
         break;
       }
@@ -220,8 +248,12 @@ struct Index {
     if (foundIdx >= 0) {
       this.hiddenNewAccountTip = false;
       try {
-        // Index 0 is the top header spacer ListItem
-        this.listScroller.scrollToIndex(foundIdx + 1, true);
+        if (foundIdx === 0) {
+          this.scrollListToTop();
+        } else {
+          // Index 0 is the top header spacer ListItem; center so the card never hides behind the floating header
+          this.listScroller.scrollToIndex(foundIdx + 1, true, ScrollAlign.CENTER);
+        }
       } catch {}
     } else if (this.searchKeyword.trim().length > 0 || this.selectedGroup !== ALL_GROUP_FILTER) {
       this.hiddenNewAccountTip = true;
@@ -605,7 +637,7 @@ struct Index {
       if (this.vaultLoadState === 'ready' && this.accounts.length > 0) {
         Stack({ alignContent: Alignment.Top }) {
           // Bottom layer: full-bleed scrollable account list gliding behind the frosted glass header
-          if (this.getFilteredAccounts().length === 0) {
+          if (this.filteredAccounts.length === 0) {
             Column({ space: 10 }) {
               SymbolGlyph($r('sys.symbol.magnifyingglass'))
                 .fontSize(32)
@@ -628,7 +660,8 @@ struct Index {
                   .margin({ top: 4 })
                   .onClick(() => {
                     this.searchKeyword = '';
-                    this.headerBlurProgress = 0;
+                    this.rebuildFilteredAccounts();
+                    this.scrollListToTop();
                   })
               } else {
                 Button('查看全部')
@@ -640,8 +673,7 @@ struct Index {
                   .padding({ left: 18, right: 18 })
                   .margin({ top: 4 })
                   .onClick(() => {
-                    this.selectedGroup = ALL_GROUP_FILTER;
-                    this.headerBlurProgress = 0;
+                    this.selectGroupFilter(ALL_GROUP_FILTER);
                   })
               }
             }
@@ -656,7 +688,7 @@ struct Index {
                 Row().height(Math.max(0, this.headerHeightVp - 6))
               }
 
-              ForEach(this.getFilteredAccounts(), (acc: OtpAccount) => {
+              ForEach(this.filteredAccounts, (acc: OtpAccount) => {
                 ListItem() {
                   Column() {
                     OtpCard({
@@ -701,7 +733,7 @@ struct Index {
                   })
                 }
                 .swipeAction({ end: this.SwipeEndActions(acc) })
-              }, (acc: OtpAccount) => `${acc.id}-${acc.updatedAt}-${acc.iconKey}-${acc.isPinned}-${acc.counter}`)
+              }, (acc: OtpAccount) => `${acc.id}-${acc.updatedAt}-${acc.groupName}-${acc.issuer}-${acc.accountName}-${acc.iconKey}-${acc.isPinned}-${acc.counter}`)
 
               ListItem() {
                 Row().height(this.safeBottomVp + 84)
@@ -740,7 +772,8 @@ struct Index {
                   .onChange((val: string) => {
                     this.searchKeyword = val;
                     this.hiddenNewAccountTip = false;
-                    this.headerBlurProgress = 0;
+                    this.rebuildFilteredAccounts();
+                    this.scrollListToTop();
                   })
                 if (this.searchKeyword.length > 0) {
                   Button({ type: ButtonType.Circle }) {
@@ -754,7 +787,8 @@ struct Index {
                   .accessibilityText('清除搜索')
                   .onClick(() => {
                     this.searchKeyword = '';
-                    this.headerBlurProgress = 0;
+                    this.rebuildFilteredAccounts();
+                    this.scrollListToTop();
                   })
                 }
               }
@@ -777,13 +811,10 @@ struct Index {
                     .padding({ left: 14, right: 14, top: 6, bottom: 6 })
                     .border({ width: 0.5, color: this.selectedGroup === ALL_GROUP_FILTER ? 'rgba(0,0,0,0)' : this.getGlassPillBorder() })
                     .borderRadius(16)
+                    .animation({ duration: 160, curve: Curve.EaseOut })
                     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
                     .onClick(() => {
-                      this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
-                        this.selectedGroup = ALL_GROUP_FILTER;
-                        this.hiddenNewAccountTip = false;
-                        this.headerBlurProgress = 0;
-                      });
+                      this.selectGroupFilter(ALL_GROUP_FILTER);
                     })
 
                   ForEach(this.customGroups, (group: string) => {
@@ -795,13 +826,10 @@ struct Index {
                       .padding({ left: 14, right: 14, top: 6, bottom: 6 })
                       .border({ width: 0.5, color: this.selectedGroup === group ? 'rgba(0,0,0,0)' : this.getGlassPillBorder() })
                       .borderRadius(16)
+                      .animation({ duration: 160, curve: Curve.EaseOut })
                       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
                       .onClick(() => {
-                        this.getUIContext().animateTo({ curve: curves.springMotion() }, () => {
-                          this.selectedGroup = group;
-                          this.hiddenNewAccountTip = false;
-                          this.headerBlurProgress = 0;
-                        });
+                        this.selectGroupFilter(group);
                       })
                   }, (g: string) => g)
 
@@ -844,9 +872,7 @@ struct Index {
                     .borderRadius(15)
                     .onClick(() => {
                       this.searchKeyword = '';
-                      this.selectedGroup = ALL_GROUP_FILTER;
-                      this.hiddenNewAccountTip = false;
-                      this.headerBlurProgress = 0;
+                      this.selectGroupFilter(ALL_GROUP_FILTER);
                     })
                 }
                 .width('100%')
