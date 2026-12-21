@@ -43,9 +43,16 @@ struct Index {
 
   private tickerId: number = -1;
   private undoTimerId: number = -1;
+  private scrollSyncTimerId: number = -1;
   private listScroller: ListScroller = new ListScroller();
 
   private updateHeaderBlurFromOffset(): void {
+    if (this.filteredAccounts.length === 0) {
+      if (this.headerBlurProgress !== 0) {
+        this.headerBlurProgress = 0;
+      }
+      return;
+    }
     try {
       const y = this.listScroller.currentOffset().yOffset;
       const clamped = Math.max(0, Math.min(1, y / 28));
@@ -125,6 +132,10 @@ struct Index {
       clearTimeout(this.undoTimerId);
       this.undoTimerId = -1;
     }
+    if (this.scrollSyncTimerId !== -1) {
+      clearTimeout(this.scrollSyncTimerId);
+      this.scrollSyncTimerId = -1;
+    }
   }
 
   onPageShow(): void {
@@ -175,10 +186,23 @@ struct Index {
   }
 
   private scrollListToTop(): void {
-    this.headerBlurProgress = 0;
     try {
+      this.listScroller.scrollToIndex(0, false, ScrollAlign.START);
       this.listScroller.scrollTo({ xOffset: 0, yOffset: 0, animation: false });
     } catch {}
+    this.updateHeaderBlurFromOffset();
+    if (this.scrollSyncTimerId !== -1) {
+      clearTimeout(this.scrollSyncTimerId);
+    }
+    // Re-apply after List finishes re-laying out updated ForEach items so offset & glass state stay exact
+    this.scrollSyncTimerId = setTimeout(() => {
+      this.scrollSyncTimerId = -1;
+      try {
+        this.listScroller.scrollToIndex(0, false, ScrollAlign.START);
+        this.listScroller.scrollTo({ xOffset: 0, yOffset: 0, animation: false });
+      } catch {}
+      this.updateHeaderBlurFromOffset();
+    }, 36);
   }
 
   private rebuildFilteredAccounts(): void {
@@ -747,8 +771,11 @@ struct Index {
             .onDidScroll(() => {
               this.updateHeaderBlurFromOffset();
             })
+            .onScrollStop(() => {
+              this.updateHeaderBlurFromOffset();
+            })
             .onReachStart(() => {
-              this.headerBlurProgress = 0;
+              this.updateHeaderBlurFromOffset();
             })
           }
 
@@ -892,7 +919,7 @@ struct Index {
               .opacity(this.headerBlurProgress)
           }
           .width('100%')
-          .backgroundColor(Color.Transparent)
+          .backgroundColor(this.headerBlurProgress <= 0.01 ? this.palette().pageBg : Color.Transparent)
           .backgroundEffect(this.getHeaderGlassEffect())
           .shadow(
             this.headerBlurProgress > 0.1
