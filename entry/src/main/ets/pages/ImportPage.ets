@@ -659,9 +659,9 @@ struct ImportPage {
                       .borderRadius(12)
                       .fontSize(14)
                       .iconSize(16)
-                      .fontColor(this.palette().primary)
-                      .iconColor(this.palette().primary)
-                      .backgroundColor(this.palette().primarySoft)
+                      .fontColor(this.palette().onPrimary)
+                      .iconColor(this.palette().onPrimary)
+                      .backgroundColor(this.palette().primary)
                       .padding({ left: 16, right: 16 })
                       .onClick(async (_event: ClickEvent, result: PasteButtonOnClickResult) => {
                         if (result === PasteButtonOnClickResult.SUCCESS) {

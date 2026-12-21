@@ -748,10 +748,11 @@ struct AccountEditPage {
                   Text('密钥').fontSize(12).fontColor(this.palette().textSecondary).layoutWeight(1)
                   if (!this.editingAccount || this.replacingSecret) {
                     PasteButton({ text: PasteDescription.PASTE, buttonType: ButtonType.Capsule })
+                      .height(30)
                       .fontSize(12)
-                      .fontColor(this.palette().primary)
-                      .backgroundColor(this.palette().primarySoft)
-                      .padding({ left: 10, right: 10, top: 4, bottom: 4 })
+                      .fontColor(this.palette().onPrimary)
+                      .backgroundColor(this.palette().primary)
+                      .padding({ left: 12, right: 12, top: 4, bottom: 4 })
                       .onClick(async (_event: ClickEvent, result: PasteButtonOnClickResult) => {
                         if (result === PasteButtonOnClickResult.SUCCESS) {
                           const clip = await this.store.transfer.readClipboardText();
