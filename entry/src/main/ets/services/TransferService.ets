@@ -76,14 +76,14 @@ export class TransferService {
       return null;
     }
 
-    const file = fileIo.openSync(uris[0], fileIo.OpenMode.READ_ONLY);
+    const file: fileIo.File = await fileIo.open(uris[0], fileIo.OpenMode.READ_ONLY);
     try {
-      const stat = fileIo.statSync(file.fd);
-      const buffer = new ArrayBuffer(stat.size);
-      fileIo.readSync(file.fd, buffer);
+      const stat: fileIo.Stat = await fileIo.stat(file.fd);
+      const buffer: ArrayBuffer = new ArrayBuffer(stat.size);
+      await fileIo.read(file.fd, buffer);
       return bytesToUtf8(new Uint8Array(buffer));
     } finally {
-      fileIo.closeSync(file);
+      await fileIo.close(file);
     }
   }
 
