@@ -7,7 +7,7 @@ import { LockOverlay } from '../components/LockOverlay';
 import { OtpCard } from '../components/OtpCard';
 import { contentSheetOptions, SheetHeader } from '../components/SheetHeader';
 import { VaultStore } from '../services/VaultStore';
-import { getThemePalette, ThemePalette, triggerSoftHaptic } from '../theme/AppTheme';
+import { BadgeTone, getBadgeColors, getThemePalette, ThemePalette, triggerSoftHaptic } from '../theme/AppTheme';
 
 const ALL_GROUP_FILTER = '__ZEROKEY_ALL_GROUPS__';
 
@@ -17,6 +17,7 @@ struct Index {
   private readonly store: VaultStore = VaultStore.getInstance();
 
   @StorageLink('isDarkMode') isDarkMode: boolean = false;
+  @StorageLink('uiStyle') uiStyle: string = 'classic';
   @StorageLink('safeTopVp') safeTopVp: number = 38;
   @StorageLink('safeBottomVp') safeBottomVp: number = 24;
   @StorageLink('isVaultLocked') isVaultLocked: boolean = false;
@@ -88,7 +89,14 @@ struct Index {
     };
   }
 
+  private isLuminous(): boolean {
+    return this.uiStyle === 'luminous';
+  }
+
   private getSearchSurfaceBg(): string {
+    if (this.isLuminous()) {
+      return this.palette().glassPillBg;
+    }
     if (this.headerBlurProgress <= 0.15) {
       return this.palette().cardBg;
     }
@@ -96,6 +104,9 @@ struct Index {
   }
 
   private getInactiveChipBg(): string {
+    if (this.isLuminous()) {
+      return this.palette().glassPillBg;
+    }
     if (this.headerBlurProgress <= 0.15) {
       return this.palette().cardBg;
     }
@@ -103,6 +114,9 @@ struct Index {
   }
 
   private getGlassPillBorder(): string {
+    if (this.isLuminous()) {
+      return this.palette().glassPillBorder;
+    }
     if (this.headerBlurProgress <= 0.15) {
       return 'rgba(0, 0, 0, 0)';
     }
@@ -175,7 +189,7 @@ struct Index {
   }
 
   private palette(): ThemePalette {
-    return getThemePalette(this.isDarkMode);
+    return getThemePalette(this.isDarkMode, this.uiStyle);
   }
 
   private toast(message: string): void {
@@ -380,16 +394,34 @@ struct Index {
   }
 
   @Builder
+  AddSheetIcon(symbol: Resource, tone: BadgeTone) {
+    if (this.isLuminous()) {
+      Stack({ alignContent: Alignment.Center }) {
+        Row()
+          .width(32)
+          .height(32)
+          .borderRadius(10)
+          .backgroundColor(getBadgeColors(tone, this.isDarkMode).bg)
+        SymbolGlyph(symbol)
+          .fontSize(17)
+          .fontColor([getBadgeColors(tone, this.isDarkMode).fg])
+      }
+    } else {
+      SymbolGlyph(symbol)
+        .fontSize(21)
+        .fontColor([this.palette().textPrimary])
+        .width(24)
+    }
+  }
+
+  @Builder
   AddAccountSheet() {
     Column({ space: 12 }) {
       SheetHeader({ title: '添加账号', onClose: () => { this.showAddSheet = false; } })
 
       Column({ space: 0 }) {
-        Row({ space: 14 }) {
-          SymbolGlyph($r('sys.symbol.line_viewfinder'))
-            .fontSize(21)
-            .fontColor([this.palette().textPrimary])
-            .width(24)
+        Row({ space: 13 }) {
+          this.AddSheetIcon($r('sys.symbol.line_viewfinder'), 'blue')
           Column({ space: 2 }) {
             Text('扫描二维码').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
             Text('支持标准码与 Google 迁移码').fontSize(12).fontColor(this.palette().textSecondary)
@@ -405,13 +437,10 @@ struct Index {
           this.handleScanQr();
         })
 
-        Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 52, right: 14 })
+        Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: this.isLuminous() ? 59 : 52, right: 14 })
 
-        Row({ space: 14 }) {
-          SymbolGlyph($r('sys.symbol.picture'))
-            .fontSize(21)
-            .fontColor([this.palette().textPrimary])
-            .width(24)
+        Row({ space: 13 }) {
+          this.AddSheetIcon($r('sys.symbol.picture'), 'teal')
           Text('从相册识别二维码')
             .fontSize(15)
             .fontWeight(FontWeight.Medium)
@@ -426,13 +455,10 @@ struct Index {
           this.handleAlbumQr();
         })
 
-        Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 52, right: 14 })
+        Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: this.isLuminous() ? 59 : 52, right: 14 })
 
-        Row({ space: 14 }) {
-          SymbolGlyph($r('sys.symbol.keyboard'))
-            .fontSize(21)
-            .fontColor([this.palette().textPrimary])
-            .width(24)
+        Row({ space: 13 }) {
+          this.AddSheetIcon($r('sys.symbol.keyboard'), 'indigo')
           Text('手动输入密钥')
             .fontSize(15)
             .fontWeight(FontWeight.Medium)
@@ -448,13 +474,10 @@ struct Index {
           this.getUIContext().getRouter().pushUrl({ url: 'pages/AccountEditPage' });
         })
 
-        Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 52, right: 14 })
+        Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: this.isLuminous() ? 59 : 52, right: 14 })
 
-        Row({ space: 14 }) {
-          SymbolGlyph($r('sys.symbol.square_and_arrow_down'))
-            .fontSize(21)
-            .fontColor([this.palette().textPrimary])
-            .width(24)
+        Row({ space: 13 }) {
+          this.AddSheetIcon($r('sys.symbol.square_and_arrow_down'), 'orange')
           Column({ space: 2 }) {
             Text('导入备份').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
             Text('从文件、文本或其他验证器导入').fontSize(12).fontColor(this.palette().textSecondary)
@@ -472,7 +495,7 @@ struct Index {
       }
       .width('100%')
       .backgroundColor(this.palette().subtleSurface)
-      .borderRadius(16)
+      .borderRadius(this.isLuminous() ? 18 : 16)
     }
     .width('100%')
     .padding({ left: 20, right: 20, top: 14, bottom: this.safeBottomVp + 18 })
@@ -620,12 +643,36 @@ struct Index {
   @Builder
   TopTitleBar() {
     Row() {
-      Text('2FA')
-        .fontSize(26)
-        .fontWeight(FontWeight.Bold)
-        .letterSpacing(0.4)
-        .fontColor(this.palette().textPrimary)
-        .layoutWeight(1)
+      Row({ space: 9 }) {
+        Image($r('app.media.app_icon'))
+          .width(28)
+          .height(28)
+          .borderRadius(8)
+          .shadow({
+            radius: this.isLuminous() ? 10 : 6,
+            color: this.isLuminous() ? this.palette().primaryShadow : '#240A59F7',
+            offsetX: 0,
+            offsetY: this.isLuminous() ? 3 : 2
+          })
+        Text('2FA')
+          .fontSize(this.isLuminous() ? 24 : 26)
+          .fontWeight(FontWeight.Bold)
+          .letterSpacing(this.isLuminous() ? 0 : 0.4)
+          .fontColor(this.palette().textPrimary)
+
+        if (this.vaultLoadState === 'ready' && this.accounts.length > 0) {
+          Text(`${this.accounts.length} 令牌`)
+            .fontSize(11)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.palette().primary)
+            .padding({ left: 8, right: 8, top: 2.5, bottom: 2.5 })
+            .backgroundColor(this.palette().primarySoft)
+            .border({ width: 0.5, color: this.isDarkMode ? '#3D5C93FF' : '#240A59F7' })
+            .borderRadius(999)
+        }
+      }
+      .alignItems(VerticalAlign.Center)
+      .layoutWeight(1)
 
       Button({ type: ButtonType.Circle }) {
         Stack({ alignContent: Alignment.Center }) {
@@ -633,7 +680,17 @@ struct Index {
             .width(40)
             .height(40)
             .borderRadius(20)
-            .backgroundColor(this.palette().subtleSurface)
+            .backgroundColor(this.isLuminous() ? this.palette().glassPillBg : this.palette().subtleSurface)
+            .border(
+              this.isLuminous()
+                ? { width: 0.8, color: this.palette().cardBorder }
+                : { width: 0, color: '#00000000' }
+            )
+            .shadow(
+              this.isLuminous()
+                ? { radius: 10, color: this.palette().cardShadow, offsetX: 0, offsetY: 3 }
+                : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 }
+            )
           SymbolGlyph($r('sys.symbol.gearshape'))
             .fontSize(20)
             .fontColor([this.palette().textPrimary])
@@ -654,10 +711,30 @@ struct Index {
     .padding({ left: 16, right: 12, top: this.safeTopVp + 6, bottom: 10 })
   }
 
+  @Builder
+  AmbientHorizonGlow() {
+    if (this.isLuminous()) {
+      Row()
+        .width('100%')
+        .height(260)
+        .linearGradient({
+          angle: 180,
+          colors: [
+            [this.palette().ambientTop, 0.0],
+            [this.palette().ambientMid, 0.45],
+            ['#00000000', 1.0]
+          ]
+        })
+        .hitTestBehavior(HitTestMode.None)
+    }
+  }
+
   build() {
     Stack({ alignContent: Alignment.BottomEnd }) {
       if (this.vaultLoadState === 'ready' && this.accounts.length > 0) {
         Stack({ alignContent: Alignment.Top }) {
+          this.AmbientHorizonGlow()
+
           // Bottom layer: full-bleed scrollable account list gliding behind the frosted glass header
           if (this.filteredAccounts.length === 0) {
             Column({ space: 10 }) {
@@ -704,7 +781,7 @@ struct Index {
             .padding({ top: this.headerHeightVp, bottom: this.safeBottomVp + 72 })
             .justifyContent(FlexAlign.Center)
           } else {
-            List({ space: 8, scroller: this.listScroller }) {
+            List({ space: this.isLuminous() ? 10 : 8, scroller: this.listScroller }) {
               // Top spacer matching the floating frosted-glass header height
               ListItem() {
                 Row().height(Math.max(0, this.headerHeightVp - 6))
@@ -819,21 +896,42 @@ struct Index {
               .height(44)
               .padding({ left: 14, right: 6 })
               .backgroundColor(this.getSearchSurfaceBg())
-              .border({ width: 0.5, color: this.getGlassPillBorder() })
+              .border({ width: this.isLuminous() ? 0.8 : 0.5, color: this.getGlassPillBorder() })
               .borderRadius(22)
+              .shadow(
+                this.isLuminous()
+                  ? { radius: 12, color: this.palette().cardShadow, offsetX: 0, offsetY: 3 }
+                  : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 }
+              )
               .animation({ duration: 180, curve: Curve.EaseOut })
 
               // Horizontal Group Filter Strip + Quick Group Manager pill
               Scroll() {
                 Row({ space: 8 }) {
                   Text('全部')
-                    .fontSize(13)
+                    .fontSize(this.isLuminous() ? 12.5 : 13)
                     .fontWeight(this.selectedGroup === ALL_GROUP_FILTER ? FontWeight.Medium : FontWeight.Normal)
                     .fontColor(this.selectedGroup === ALL_GROUP_FILTER ? this.palette().onPrimary : this.palette().textSecondary)
                     .backgroundColor(this.selectedGroup === ALL_GROUP_FILTER ? this.palette().primary : this.getInactiveChipBg())
+                    .linearGradient(
+                      this.isLuminous() && this.selectedGroup === ALL_GROUP_FILTER
+                        ? {
+                            angle: 135,
+                            colors: [
+                              [this.palette().primaryGradStart, 0.0],
+                              [this.palette().primaryGradEnd, 1.0]
+                            ]
+                          }
+                        : undefined
+                    )
+                    .shadow(
+                      this.isLuminous() && this.selectedGroup === ALL_GROUP_FILTER
+                        ? { radius: 10, color: this.palette().primaryShadow, offsetX: 0, offsetY: 3 }
+                        : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 }
+                    )
                     .padding({ left: 14, right: 14, top: 6, bottom: 6 })
-                    .border({ width: 0.5, color: this.selectedGroup === ALL_GROUP_FILTER ? 'rgba(0,0,0,0)' : this.getGlassPillBorder() })
-                    .borderRadius(16)
+                    .border({ width: this.isLuminous() ? 0.8 : 0.5, color: this.selectedGroup === ALL_GROUP_FILTER ? 'rgba(0,0,0,0)' : this.getGlassPillBorder() })
+                    .borderRadius(this.isLuminous() ? 18 : 16)
                     .animation({ duration: 160, curve: Curve.EaseOut })
                     .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
                     .onClick(() => {
@@ -842,13 +940,29 @@ struct Index {
 
                   ForEach(this.customGroups, (group: string) => {
                     Text(group)
-                      .fontSize(13)
+                      .fontSize(this.isLuminous() ? 12.5 : 13)
                       .fontWeight(this.selectedGroup === group ? FontWeight.Medium : FontWeight.Normal)
                       .fontColor(this.selectedGroup === group ? this.palette().onPrimary : this.palette().textSecondary)
                       .backgroundColor(this.selectedGroup === group ? this.palette().primary : this.getInactiveChipBg())
+                      .linearGradient(
+                        this.isLuminous() && this.selectedGroup === group
+                          ? {
+                              angle: 135,
+                              colors: [
+                                [this.palette().primaryGradStart, 0.0],
+                                [this.palette().primaryGradEnd, 1.0]
+                              ]
+                            }
+                          : undefined
+                      )
+                      .shadow(
+                        this.isLuminous() && this.selectedGroup === group
+                          ? { radius: 10, color: this.palette().primaryShadow, offsetX: 0, offsetY: 3 }
+                          : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 }
+                      )
                       .padding({ left: 14, right: 14, top: 6, bottom: 6 })
-                      .border({ width: 0.5, color: this.selectedGroup === group ? 'rgba(0,0,0,0)' : this.getGlassPillBorder() })
-                      .borderRadius(16)
+                      .border({ width: this.isLuminous() ? 0.8 : 0.5, color: this.selectedGroup === group ? 'rgba(0,0,0,0)' : this.getGlassPillBorder() })
+                      .borderRadius(this.isLuminous() ? 18 : 16)
                       .animation({ duration: 160, curve: Curve.EaseOut })
                       .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.94 })
                       .onClick(() => {
@@ -915,7 +1029,7 @@ struct Index {
               .opacity(this.headerBlurProgress)
           }
           .width('100%')
-          .backgroundColor(this.headerBlurProgress <= 0.01 ? this.palette().pageBg : Color.Transparent)
+          .backgroundColor(!this.isLuminous() && this.headerBlurProgress <= 0.01 ? this.palette().pageBg : Color.Transparent)
           .backgroundEffect(this.getHeaderGlassEffect())
           .shadow(
             this.headerBlurProgress > 0.1
@@ -938,82 +1052,166 @@ struct Index {
         .height('100%')
         .backgroundColor(this.palette().pageBg)
       } else {
-        Column() {
-          this.TopTitleBar()
+        Stack({ alignContent: Alignment.Top }) {
+          this.AmbientHorizonGlow()
 
-          if (this.vaultLoadState === 'loading') {
-            Column({ space: 12 }) {
-              LoadingProgress().width(36).height(36).color(this.palette().primary)
-              Text('正在加载…').fontSize(13).fontColor(this.palette().textSecondary)
-            }
-            .layoutWeight(1)
-            .width('100%')
-            .justifyContent(FlexAlign.Center)
-          } else if (this.vaultLoadState === 'error') {
-            Column({ space: 12 }) {
-              Text('无法读取本地密钥库')
-                .fontSize(17)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(this.palette().textPrimary)
-              Text(this.vaultLoadError || '请重试，已有数据不会被清除。')
-                .fontSize(13)
-                .fontColor(this.palette().textSecondary)
-                .textAlign(TextAlign.Center)
-                .padding({ left: 32, right: 32 })
-              Button('重试')
-                .height(44)
-                .fontSize(15)
-                .fontWeight(FontWeight.Medium)
-                .fontColor(this.palette().onPrimary)
-                .backgroundColor(this.palette().primary)
-                .borderRadius(22)
-                .padding({ left: 28, right: 28 })
-                .onClick(() => { this.store.retryInit(); })
-            }
-            .layoutWeight(1)
-            .width('100%')
-            .justifyContent(FlexAlign.Center)
-          } else {
-            // Clean Empty State (No bottom FAB rendered here -> zero overlap!)
-            Column({ space: 14 }) {
-              Image($r('app.media.app_icon'))
-                .width(76)
-                .height(76)
-                .borderRadius(20)
+          Column() {
+            this.TopTitleBar()
 
-              Text('还没有验证码')
-                .fontSize(19)
-                .fontWeight(FontWeight.Bold)
-                .fontColor(this.palette().textPrimary)
-                .margin({ top: 4 })
-
-              Text('扫描二维码、手动输入密钥，或导入其他验证器备份')
-                .fontSize(13)
-                .fontColor(this.palette().textSecondary)
-                .textAlign(TextAlign.Center)
-                .padding({ left: 32, right: 32 })
-
-              Button() {
-                Row({ space: 6 }) {
-                  SymbolGlyph($r('sys.symbol.plus')).fontSize(16).fontColor([this.palette().onPrimary])
-                  Text('添加账号').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().onPrimary)
-                }
-                .padding({ left: 26, right: 28 })
+            if (this.vaultLoadState === 'loading') {
+              Column({ space: 12 }) {
+                LoadingProgress().width(36).height(36).color(this.palette().primary)
+                Text('正在加载…').fontSize(13).fontColor(this.palette().textSecondary)
               }
-              .height(48)
-              .backgroundColor(this.palette().primary)
-              .borderRadius(24)
-              .margin({ top: 10 })
-              .onClick(() => {
-                triggerSoftHaptic();
-                this.showAddSheet = true;
-              })
+              .layoutWeight(1)
+              .width('100%')
+              .justifyContent(FlexAlign.Center)
+            } else if (this.vaultLoadState === 'error') {
+              Column({ space: 12 }) {
+                if (this.isLuminous()) {
+                  Stack({ alignContent: Alignment.Center }) {
+                    Row()
+                      .width(120)
+                      .height(120)
+                      .borderRadius(60)
+                      .radialGradient({
+                        center: ['50%', '50%'],
+                        radius: 60,
+                        colors: [
+                          [this.isDarkMode ? '#3D5C93FF' : '#290A59F7', 0.0],
+                          ['#00000000', 1.0]
+                        ]
+                      })
+                    Image($r('app.media.app_icon'))
+                      .width(72)
+                      .height(72)
+                      .borderRadius(20)
+                  }
+                }
+                Text('无法读取本地密钥库')
+                  .fontSize(17)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(this.palette().textPrimary)
+                Text(this.vaultLoadError || '请重试，已有数据不会被清除。')
+                  .fontSize(13)
+                  .fontColor(this.palette().textSecondary)
+                  .textAlign(TextAlign.Center)
+                  .padding({ left: 32, right: 32 })
+                Button('重试')
+                  .height(44)
+                  .fontSize(15)
+                  .fontWeight(FontWeight.Medium)
+                  .fontColor(this.palette().onPrimary)
+                  .backgroundColor(this.palette().primary)
+                  .linearGradient(
+                    this.isLuminous()
+                      ? {
+                          angle: 135,
+                          colors: [
+                            [this.palette().primaryGradStart, 0.0],
+                            [this.palette().primaryGradEnd, 1.0]
+                          ]
+                        }
+                      : undefined
+                  )
+                  .borderRadius(22)
+                  .padding({ left: 28, right: 28 })
+                  .onClick(() => { this.store.retryInit(); })
+              }
+              .layoutWeight(1)
+              .width('100%')
+              .justifyContent(FlexAlign.Center)
+            } else {
+              // Clean Empty State (No bottom FAB rendered here -> zero overlap!)
+              Column({ space: 14 }) {
+                if (this.isLuminous()) {
+                  Stack({ alignContent: Alignment.Center }) {
+                    Row()
+                      .width(128)
+                      .height(128)
+                      .borderRadius(64)
+                      .radialGradient({
+                        center: ['50%', '50%'],
+                        radius: 64,
+                        colors: [
+                          [this.isDarkMode ? '#425C93FF' : '#2E0A59F7', 0.0],
+                          [this.isDarkMode ? '#145C93FF' : '#0D0A59F7', 0.56],
+                          ['#00000000', 1.0]
+                        ]
+                      })
+                    Row()
+                      .width(100)
+                      .height(100)
+                      .borderRadius(50)
+                      .border({
+                        width: 1,
+                        color: this.isDarkMode ? '#335C93FF' : '#1F0A59F7'
+                      })
+                    Image($r('app.media.app_icon'))
+                      .width(76)
+                      .height(76)
+                      .borderRadius(22)
+                      .shadow({ radius: 24, color: this.palette().primaryShadow, offsetX: 0, offsetY: 10 })
+                  }
+                } else {
+                  Image($r('app.media.app_icon'))
+                    .width(76)
+                    .height(76)
+                    .borderRadius(20)
+                }
+
+                Text('还没有验证码')
+                  .fontSize(19)
+                  .fontWeight(FontWeight.Bold)
+                  .fontColor(this.palette().textPrimary)
+                  .margin({ top: 4 })
+
+                Text('扫描二维码、手动输入密钥，或导入其他验证器备份')
+                  .fontSize(13)
+                  .fontColor(this.palette().textSecondary)
+                  .textAlign(TextAlign.Center)
+                  .padding({ left: 32, right: 32 })
+
+                Button() {
+                  Row({ space: 6 }) {
+                    SymbolGlyph($r('sys.symbol.plus')).fontSize(16).fontColor([this.palette().onPrimary])
+                    Text('添加账号').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().onPrimary)
+                  }
+                  .padding({ left: 26, right: 28 })
+                }
+                .height(48)
+                .backgroundColor(this.palette().primary)
+                .linearGradient(
+                  this.isLuminous()
+                    ? {
+                        angle: 135,
+                        colors: [
+                          [this.palette().primaryGradStart, 0.0],
+                          [this.palette().primaryGradEnd, 1.0]
+                        ]
+                      }
+                    : undefined
+                )
+                .shadow(
+                  this.isLuminous()
+                    ? { radius: 16, color: this.palette().primaryShadow, offsetX: 0, offsetY: 6 }
+                    : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 }
+                )
+                .borderRadius(24)
+                .margin({ top: 10 })
+                .onClick(() => {
+                  triggerSoftHaptic();
+                  this.showAddSheet = true;
+                })
+              }
+              .layoutWeight(1)
+              .width('100%')
+              .padding({ bottom: this.safeBottomVp + 48 })
+              .justifyContent(FlexAlign.Center)
             }
-            .layoutWeight(1)
-            .width('100%')
-            .padding({ bottom: this.safeBottomVp + 48 })
-            .justifyContent(FlexAlign.Center)
           }
+          .width('100%')
+          .height('100%')
         }
         .width('100%')
         .height('100%')
@@ -1029,7 +1227,28 @@ struct Index {
         .width(56)
         .height(56)
         .backgroundColor(this.palette().primary)
-        .shadow({ radius: 16, color: this.palette().primaryShadow, offsetX: 0, offsetY: 6 })
+        .linearGradient(
+          this.isLuminous()
+            ? {
+                angle: 145,
+                colors: [
+                  [this.palette().primaryGradStart, 0.0],
+                  [this.palette().primaryGradEnd, 1.0]
+                ]
+              }
+            : undefined
+        )
+        .border(
+          this.isLuminous()
+            ? { width: 1, color: '#3DFFFFFF' }
+            : { width: 0, color: '#00000000' }
+        )
+        .shadow({
+          radius: this.isLuminous() ? 22 : 16,
+          color: this.palette().primaryShadow,
+          offsetX: 0,
+          offsetY: this.isLuminous() ? 8 : 6
+        })
         .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.92 })
         .margin({ right: 20, bottom: this.safeBottomVp + 20 })
         .accessibilityText('添加账号')

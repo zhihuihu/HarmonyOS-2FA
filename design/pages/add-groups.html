@@ -18,14 +18,16 @@ PreviewShell.mount({
   pageId: 'add-groups',
   subtitle: '初次空库引导、添加账号半模态（4 入口）与分组管理半模态（行内重命名 & 删除回退确认）',
   sourceFile: 'pages/Index.ets · components/GroupManagerView.ets',
-  render(canvas, isDark) {
+  render(canvas, isDark, _tab, uiStyle) {
     const pCls = isDark ? 'dark' : '';
     const A = window.DEMO_ACCOUNTS;
+    const isLum = uiStyle === 'luminous';
+    const titleHtml = '<span class="home-brand-icon">' + appIconSvg(28) + '</span><span>2FA</span>';
 
     const emptyBase =
-      '<div class="top-bar"><div class="title-home">2FA</div><button type="button" class="circle-btn">' + ic('gear') + '</button></div>' +
+      '<div class="top-bar"><div class="title-home">' + titleHtml + '</div><button type="button" class="circle-btn">' + ic('gear') + '</button></div>' +
       '<div class="center-state">' +
-        '<div class="app-ico-lg">' + appIconSvg(76) + '</div>' +
+        '<div class="shield-halo"><div class="app-ico-lg">' + appIconSvg(76) + '</div></div>' +
         '<h3>还没有验证码</h3>' +
         '<p>扫描二维码、手动输入密钥，或导入其他验证器备份</p>' +
         '<button type="button" class="btn-primary compact" style="margin-top:8px">' + ic('plus') + '添加账号</button>' +
@@ -38,14 +40,14 @@ PreviewShell.mount({
       pCls,
       '<div class="sheet-scrim"><div class="sheet-box">' +
         sheetHeader('添加账号') +
-        '<div style="background:var(--subtle);border-radius:16px;overflow:hidden">' +
-          listRow('scan', '扫描二维码', '支持标准码与 Google 迁移码') +
+        '<div style="background:var(--subtle);border-radius:18px;overflow:hidden">' +
+          listRow('scan', '扫描二维码', '支持标准码与 Google 迁移码', ic('right', 'chev'), { tone: 'blue' }) +
           '<div class="row-div"></div>' +
-          listRow('photo', '从相册识别二维码') +
+          listRow('photo', '从相册识别二维码', '', ic('right', 'chev'), { tone: 'teal' }) +
           '<div class="row-div"></div>' +
-          listRow('keyboard', '手动输入密钥') +
+          listRow('keyboard', '手动输入密钥', '', ic('right', 'chev'), { tone: 'indigo' }) +
           '<div class="row-div"></div>' +
-          listRow('import', '导入备份', '从文件、文本或其他验证器导入') +
+          listRow('import', '导入备份', '从文件、文本或其他验证器导入', ic('right', 'chev'), { tone: 'orange' }) +
         '</div>' +
       '</div></div>'
     );

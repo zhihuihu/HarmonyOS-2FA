@@ -52,9 +52,10 @@ PreviewShell.mount({
       '',
       pCls,
       '<div class="lock-screen">' +
-        '<div class="app-ico-lg">' + appIconSvg(76) + '</div>' +
+        '<div class="shield-halo"><div class="app-ico-lg">' + appIconSvg(76) + '</div></div>' +
         '<h3>知护2FA已锁定</h3>' +
-        '<button type="button" class="btn-primary" style="width:200px;margin-top:10px">验证身份解锁</button>' +
+        '<div class="lock-sub">硬件安全芯片保护中 · 验证身份查看验证码</div>' +
+        '<button type="button" class="btn-primary" style="width:210px;margin-top:12px">验证身份解锁</button>' +
       '</div>'
     );
 

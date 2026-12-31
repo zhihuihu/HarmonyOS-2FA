@@ -17,41 +17,61 @@
 PreviewShell.mount({
   pageId: 'settings',
   sourceFile: 'pages/SettingsPage.ets',
-  subTabs: ['设置主屏 & 应用锁半模态', '数据重置确认 & 关于知护2FA'],
-  render(canvas, isDark, tab) {
+  subTabs: ['设置主屏（双主题）与界面风格切换', '应用锁、清空数据与关于知护2FA'],
+  render(canvas, isDark, tab, uiStyle) {
     const pCls = isDark ? 'dark' : '';
 
-    const settingsBase =
-      subHeader('设置') +
-      '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:16px">' +
-        '<div><span class="sec-label">账号与数据</span><div class="card">' +
-          listRow('cloud', '华为云同步', '跨设备加密同步，存于华为云空间', ic('right', 'chev'), { value: '未开启' }) +
-          '<div class="row-div"></div>' +
-          listRow('doc', '备份与迁移', '备份、恢复和转移账号') +
-          '<div class="row-div"></div>' +
-          listRow('folder', '分组管理', '新建、重命名或删除账号分组', ic('right', 'chev'), { value: '5' }) +
-          '<div class="row-div"></div>' +
-          listRow('trash', '回收站', '已删除账号保留 30 天', ic('right', 'chev'), { value: '2' }) +
-        '</div></div>' +
-        '<div><span class="sec-label">隐私与安全</span><div class="card">' +
-          listRow('lock', '应用锁', '使用设备的解锁方式验证身份', ic('right', 'chev'), { value: '未开启' }) +
-          '<div class="row-div"></div>' +
-          listRow('eye-off', '屏幕保护', '开启后禁止截图和录屏', switchUi(false)) +
-        '</div></div>' +
-        '<div><span class="sec-label">数据重置</span><div class="card">' +
-          listRow('trash', '清空本地数据', '永久删除全部账号、回收站与分组', ic('right', 'chev'), { danger: true }) +
-        '</div></div>' +
-        '<div><span class="sec-label">关于</span><div class="card">' +
-          listRow('info', '关于知护2FA', '版本 1.1.0') +
-        '</div></div>' +
-      '</div></div>';
+    const buildSettingsBase = (style) => {
+      const isLum = style === 'luminous';
+      const styleLabel = isLum ? '鸿蒙光感' : '经典极简';
+      return subHeader('设置') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:16px;padding-top:2px">' +
+          (isLum ? settingsHeroCard({ synced: true, countText: '9 个令牌已加密' }) : '') +
+          '<div><span class="sec-label">账号与数据</span><div class="card">' +
+            (!isLum
+              ? listRow('cloud', '华为云同步', '跨设备加密同步，存于华为云空间', ic('right', 'chev'), { value: '未开启', uiStyle: style }) +
+                '<div class="row-div"></div>'
+              : '') +
+            listRow('doc', '备份与迁移', '备份、恢复和转移账号', ic('right', 'chev'), { tone: 'indigo', uiStyle: style }) +
+            '<div class="row-div"></div>' +
+            listRow('folder', '分组管理', '新建、重命名或删除账号分组', ic('right', 'chev'), { value: '5', tone: 'teal', uiStyle: style }) +
+            '<div class="row-div"></div>' +
+            listRow('trash', '回收站', '已删除账号保留 30 天', ic('right', 'chev'), { value: '2', tone: 'orange', uiStyle: style }) +
+          '</div></div>' +
+          '<div><span class="sec-label">外观与隐私</span><div class="card">' +
+            listRow('palette', '界面风格', '默认经典极简，可随时切换鸿蒙光感', ic('right', 'chev'), { value: styleLabel, tone: 'blue', uiStyle: style }) +
+            '<div class="row-div"></div>' +
+            listRow('lock', '应用锁', '使用设备的解锁方式验证身份', ic('right', 'chev'), { value: '未开启', tone: 'indigo', uiStyle: style }) +
+            '<div class="row-div"></div>' +
+            listRow('eye-off', '屏幕保护', '开启后禁止截图和录屏', switchUi(false), { tone: 'purple', uiStyle: style }) +
+          '</div></div>' +
+          '<div><span class="sec-label">数据重置</span><div class="card">' +
+            listRow('trash', '清空本地数据', '永久删除全部账号、回收站与分组', ic('right', 'chev'), { danger: true, tone: 'red', uiStyle: style }) +
+          '</div></div>' +
+          '<div><span class="sec-label">关于</span><div class="card">' +
+            listRow('info', '关于知护2FA', '版本 1.1.0', ic('right', 'chev'), { tone: 'slate', uiStyle: style }) +
+          '</div></div>' +
+        '</div></div>';
+    };
 
     if (tab === 0) {
-      const f1 = phoneWrap(settingsBase, pCls);
+      const f1 = phoneWrap(buildSettingsBase('classic'), pCls + ' classic');
+      const f2 = phoneWrap(buildSettingsBase('luminous'), pCls + ' luminous');
+      const f3 = phoneWrap(
+        buildSettingsBase(uiStyle),
+        pCls + ' ' + uiStyle,
+        stylePickerSheet(uiStyle)
+      );
 
+      canvas.innerHTML =
+        fig(f1, '01 · 设置首页（经典极简 · 默认）', '保留原版简洁分组列表，外观与隐私中新增「界面风格」入口') +
+        fig(f2, '02 · 设置首页（鸿蒙光感主题）', '顶部华为账号旗舰首卡直达云同步，全列表升级柔彩圆角图标徽章') +
+        fig(f3, '03 · 界面风格切换半模态', '双视觉缩略预览卡一键即时切换，无需重启应用');
+    } else {
+      const settingsBase = buildSettingsBase(uiStyle);
       const f2 = phoneWrap(
         settingsBase,
-        pCls,
+        pCls + ' ' + uiStyle,
         '<div class="sheet-scrim"><div class="sheet-box">' +
           sheetHeader('应用锁') +
           '<div style="display:flex;align-items:center;gap:12px"><div class="row-copy"><div class="row-title">开启应用锁</div><div class="row-sub">使用锁屏密码、人脸或指纹验证身份</div></div>' + switchUi(true) + '</div>' +
@@ -63,13 +83,9 @@ PreviewShell.mount({
         '</div></div>'
       );
 
-      canvas.innerHTML =
-        fig(f1, '01 · 设置首页', '账号与数据首项为华为云同步，隐私与安全聚焦应用锁与屏幕保护') +
-        fig(f2, '02 · 应用锁半模态', '设备验身总开关 + 切后台自动锁定 4 档超时');
-    } else {
       const f4 = phoneWrap(
         settingsBase,
-        pCls,
+        pCls + ' ' + uiStyle,
         '<div class="sheet-scrim"><div class="sheet-box">' +
           sheetHeader('清空本地数据') +
           '<div class="danger-box">清空后将永久删除全部账号、回收站记录、分组及本地设置，操作无法撤销。</div>' +
@@ -80,7 +96,7 @@ PreviewShell.mount({
 
       const f5 = phoneWrap(
         settingsBase,
-        pCls,
+        pCls + ' ' + uiStyle,
         '<div class="sheet-scrim"><div class="sheet-box" style="align-items:center;text-align:center">' +
           '<div style="width:100%;text-align:left">' + sheetHeader('关于') + '</div>' +
           '<div style="width:64px;height:64px;border-radius:16px;overflow:hidden;margin-top:4px">' + appIconSvg(64) + '</div>' +
@@ -91,8 +107,9 @@ PreviewShell.mount({
       );
 
       canvas.innerHTML =
-        fig(f4, '03 · 清空本地数据确认', '红色高危警示与系统身份验证后二次确认清空') +
-        fig(f5, '04 · 关于知护2FA', '展示应用图标、版本信息与零联网隐私承诺');
+        fig(f2, '04 · 应用锁半模态', '设备验身总开关 + 切后台自动锁定 4 档超时') +
+        fig(f4, '05 · 清空本地数据确认', '红色高危警示与系统身份验证后二次确认清空') +
+        fig(f5, '06 · 关于知护2FA', '展示应用图标、版本信息与零联网隐私承诺');
     }
   }
 });

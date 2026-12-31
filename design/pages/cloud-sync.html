@@ -19,7 +19,7 @@ PreviewShell.mount({
   sourceFile: 'pages/CloudSyncPage.ets',
   subTabs: ['未开启、已同步主页与口令设置', '换机解锁、开关引导与版本降级'],
   render(canvas, isDark, tab) {
-    const pCls = isDark ? 'dark' : '';
+    const pCls = (isDark ? 'dark ' : '') + 'cloud-ambient';
 
     const profileCard = (opts) => {
       if (!opts.loggedIn) {
@@ -84,7 +84,7 @@ PreviewShell.mount({
           radioModeCard(mode) +
           (mode === 'passphrase_e2ee'
             ? '<div class="card">' +
-                listRow('key', '修改同步口令', '更换后将用新口令重新加密云端数据') +
+                listRow('key', '修改同步口令', '更换后将用新口令重新加密云端数据', ic('right', 'chev'), { tone: 'blue' }) +
               '</div>'
             : '') +
           '<div class="hm-footnote" style="text-align:left;padding:0 6px">关闭云同步开关时，可选择仅停止本机同步或同时清除云端副本，本机数据不受影响。</div>' +

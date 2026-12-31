@@ -6,7 +6,7 @@ import { contentSheetOptions, SheetHeader } from '../components/SheetHeader';
 import { CloudSyncConfigState } from '../services/CloudSyncService';
 import { HuaweiAccountProfile } from '../services/HuaweiAccountService';
 import { VaultStore } from '../services/VaultStore';
-import { getThemePalette, ThemePalette, triggerSoftHaptic } from '../theme/AppTheme';
+import { getBadgeColors, getThemePalette, ThemePalette, triggerSoftHaptic } from '../theme/AppTheme';
 
 @Entry
 @Component
@@ -14,6 +14,7 @@ struct CloudSyncPage {
   private readonly store: VaultStore = VaultStore.getInstance();
 
   @StorageLink('isDarkMode') isDarkMode: boolean = false;
+  @StorageLink('uiStyle') uiStyle: string = 'classic';
   @StorageLink('safeTopVp') safeTopVp: number = 38;
   @StorageLink('safeBottomVp') safeBottomVp: number = 24;
   @StorageLink('isVaultLocked') isVaultLocked: boolean = false;
@@ -99,7 +100,11 @@ struct CloudSyncPage {
   }
 
   private palette(): ThemePalette {
-    return getThemePalette(this.isDarkMode);
+    return getThemePalette(this.isDarkMode, this.uiStyle);
+  }
+
+  private isLuminous(): boolean {
+    return this.uiStyle === 'luminous';
   }
 
   private toast(message: string): void {
@@ -446,15 +451,21 @@ struct CloudSyncPage {
           .fontSize(16)
           .fontColor([this.palette().textTertiary])
       } else if (this.cloudState.health === 'needs_passphrase') {
-        Row({ space: 5 }) {
+        Row({ space: 4 }) {
           Row().width(7).height(7).borderRadius(4).backgroundColor(this.palette().warning)
-          Text('待解锁').fontSize(12).fontWeight(FontWeight.Medium).fontColor(this.palette().warning)
+          Text('待解锁').fontSize(this.isLuminous() ? 11 : 12).fontWeight(FontWeight.Medium).fontColor(this.palette().warning)
         }
+        .padding(this.isLuminous() ? { left: 8, right: 8, top: 3, bottom: 3 } : 0)
+        .backgroundColor(this.isLuminous() ? this.palette().warningSoft : Color.Transparent)
+        .borderRadius(this.isLuminous() ? 999 : 0)
       } else if (this.cloudState.enabled && this.cloudState.health === 'synced') {
-        Row({ space: 5 }) {
+        Row({ space: 4 }) {
           Row().width(7).height(7).borderRadius(4).backgroundColor(this.palette().success)
-          Text('已同步').fontSize(12).fontWeight(FontWeight.Medium).fontColor(this.palette().success)
+          Text('已同步').fontSize(this.isLuminous() ? 11 : 12).fontWeight(FontWeight.Medium).fontColor(this.palette().success)
         }
+        .padding(this.isLuminous() ? { left: 8, right: 8, top: 3, bottom: 3 } : 0)
+        .backgroundColor(this.isLuminous() ? this.palette().successSoft : Color.Transparent)
+        .borderRadius(this.isLuminous() ? 999 : 0)
       } else if (this.cloudState.health === 'syncing') {
         LoadingProgress().width(18).height(18).color(this.palette().primary)
       } else if (this.cloudState.enabled) {
@@ -464,9 +475,30 @@ struct CloudSyncPage {
       }
     }
     .width('100%')
-    .padding({ left: 16, right: 16, top: 14, bottom: 14 })
+    .padding({ left: 16, right: 16, top: this.isLuminous() ? 15 : 14, bottom: this.isLuminous() ? 15 : 14 })
     .backgroundColor(this.palette().cardBg)
-    .borderRadius(18)
+    .linearGradient(
+      this.isLuminous()
+        ? {
+            angle: 125,
+            colors: [
+              [this.isDarkMode ? '#245C93FF' : '#120A59F7', 0.0],
+              ['#00000000', 0.58]
+            ]
+          }
+        : undefined
+    )
+    .borderRadius(this.isLuminous() ? 22 : 18)
+    .border(
+      this.isLuminous()
+        ? { width: 0.8, color: this.palette().cardBorder }
+        : { width: 0, color: '#00000000' }
+    )
+    .shadow(
+      this.isLuminous()
+        ? { radius: 16, color: this.palette().cardShadow, offsetX: 0, offsetY: 4 }
+        : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 }
+    )
     .opacity(this.isSigningIn ? 0.86 : 1)
     .animation({ duration: 150, curve: Curve.EaseOut })
     .enabled(!this.isSigningIn)
@@ -764,7 +796,22 @@ struct CloudSyncPage {
   }
 
   build() {
-    Stack() {
+    Stack({ alignContent: Alignment.Top }) {
+      if (this.isLuminous()) {
+        Row()
+          .width('100%')
+          .height(260)
+          .linearGradient({
+            angle: 180,
+            colors: [
+              [this.palette().ambientCloudTop, 0.0],
+              [this.palette().ambientMid, 0.45],
+              ['#00000000', 1.0]
+            ]
+          })
+          .hitTestBehavior(HitTestMode.None)
+      }
+
       Column() {
         Row({ space: 8 }) {
           Button({ type: ButtonType.Circle }) {
@@ -773,7 +820,12 @@ struct CloudSyncPage {
                 .width(40)
                 .height(40)
                 .borderRadius(20)
-                .backgroundColor(this.palette().subtleSurface)
+                .backgroundColor(this.isLuminous() ? this.palette().glassPillBg : this.palette().subtleSurface)
+                .border(
+                  this.isLuminous()
+                    ? { width: 0.8, color: this.palette().cardBorder }
+                    : { width: 0, color: '#00000000' }
+                )
               SymbolGlyph($r('sys.symbol.chevron_left'))
                 .fontSize(20)
                 .fontColor([this.palette().textPrimary])
@@ -977,7 +1029,17 @@ struct CloudSyncPage {
               }
               .width('100%')
               .backgroundColor(this.palette().cardBg)
-              .borderRadius(16)
+              .borderRadius(this.palette().cardRadius)
+              .border(
+                this.isLuminous()
+                  ? { width: 0.8, color: this.palette().cardBorder }
+                  : { width: 0, color: '#00000000' }
+              )
+              .shadow(
+                this.isLuminous()
+                  ? { radius: 16, color: this.palette().cardShadow, offsetX: 0, offsetY: 4 }
+                  : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 }
+              )
 
               // Pure 2-option Radio card for Encryption Mode
               Column({ space: 8 }) {
@@ -1029,18 +1091,41 @@ struct CloudSyncPage {
                 }
                 .width('100%')
                 .backgroundColor(this.palette().cardBg)
-                .borderRadius(16)
+                .borderRadius(this.palette().cardRadius)
+                .border(
+                  this.isLuminous()
+                    ? { width: 0.8, color: this.palette().cardBorder }
+                    : { width: 0, color: '#00000000' }
+                )
+                .shadow(
+                  this.isLuminous()
+                    ? { radius: 16, color: this.palette().cardShadow, offsetX: 0, offsetY: 4 }
+                    : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 }
+                )
               }
               .alignItems(HorizontalAlign.Start)
               .width('100%')
 
               // Independent card for changing passphrase (only when enabled & in E2EE mode)
               if (this.cloudState.enabled && this.selectedMode === 'passphrase_e2ee') {
-                Row({ space: 14 }) {
-                  SymbolGlyph($r('sys.symbol.key'))
-                    .fontSize(20)
-                    .fontColor([this.palette().textPrimary])
-                    .width(24)
+                Row({ space: 13 }) {
+                  if (this.isLuminous()) {
+                    Stack({ alignContent: Alignment.Center }) {
+                      Row()
+                        .width(32)
+                        .height(32)
+                        .borderRadius(10)
+                        .backgroundColor(getBadgeColors('blue', this.isDarkMode).bg)
+                      SymbolGlyph($r('sys.symbol.key'))
+                        .fontSize(17)
+                        .fontColor([getBadgeColors('blue', this.isDarkMode).fg])
+                    }
+                  } else {
+                    SymbolGlyph($r('sys.symbol.key'))
+                      .fontSize(20)
+                      .fontColor([this.palette().textPrimary])
+                      .width(24)
+                  }
                   Column({ space: 2 }) {
                     Text('修改同步口令')
                       .fontSize(15)
@@ -1057,9 +1142,19 @@ struct CloudSyncPage {
                     .fontColor([this.palette().textTertiary])
                 }
                 .width('100%')
-                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
+                .padding({ left: 15, right: 14, top: 13, bottom: 13 })
                 .backgroundColor(this.palette().cardBg)
-                .borderRadius(16)
+                .borderRadius(this.palette().cardRadius)
+                .border(
+                  this.isLuminous()
+                    ? { width: 0.8, color: this.palette().cardBorder }
+                    : { width: 0, color: '#00000000' }
+                )
+                .shadow(
+                  this.isLuminous()
+                    ? { radius: 16, color: this.palette().cardShadow, offsetX: 0, offsetY: 4 }
+                    : { radius: 0, color: '#00000000', offsetX: 0, offsetY: 0 }
+                )
                 .onClick(() => {
                   this.passSetupAction = 'change';
                   this.passInput = '';
@@ -1091,7 +1186,7 @@ struct CloudSyncPage {
       }
       .width('100%')
       .height('100%')
-      .backgroundColor(this.palette().pageBg)
+      .backgroundColor(Color.Transparent)
       .bindSheet($$this.showPassSetupSheet, this.PassSetupSheet(), contentSheetOptions(this.palette().cardBg))
 
       Row()
@@ -1113,5 +1208,6 @@ struct CloudSyncPage {
     }
     .width('100%')
     .height('100%')
+    .backgroundColor(this.palette().pageBg)
   }
 }

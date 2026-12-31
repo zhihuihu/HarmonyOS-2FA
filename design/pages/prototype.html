@@ -206,19 +206,25 @@ function deleteGroup(g) {
   showToast('已删除「' + g + '」');
 }
 
+function selectProtoUiStyle(style) {
+  proto.sheet = '';
+  PreviewShell.setStyle(style);
+  showToast(style === 'luminous' ? '已切换为「鸿蒙光感」主题' : '已切换为「经典极简」主题');
+}
+
 function renderSheet() {
   if (!proto.sheet) return '';
   if (proto.sheet === 'add') {
     return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box">' +
       sheetHeader('添加账号', '', 'proto.sheet=\'\';PreviewShell.rerender()') +
-      '<div style="background:var(--subtle);border-radius:16px;overflow:hidden">' +
-        listRow('scan', '扫描二维码', '支持标准码与 Google 迁移码', ic('right', 'chev'), { onClick: 'proto.sheet=\'\';proto.route=\'import\';proto.importStage=\'single\';PreviewShell.rerender()' }) +
+      '<div style="background:var(--subtle);border-radius:18px;overflow:hidden">' +
+        listRow('scan', '扫描二维码', '支持标准码与 Google 迁移码', ic('right', 'chev'), { tone: 'blue', onClick: 'proto.sheet=\'\';proto.route=\'import\';proto.importStage=\'single\';PreviewShell.rerender()' }) +
         '<div class="row-div"></div>' +
-        listRow('photo', '从相册识别二维码', '', ic('right', 'chev'), { onClick: 'proto.sheet=\'\';proto.route=\'import\';proto.importStage=\'batch\';PreviewShell.rerender()' }) +
+        listRow('photo', '从相册识别二维码', '', ic('right', 'chev'), { tone: 'teal', onClick: 'proto.sheet=\'\';proto.route=\'import\';proto.importStage=\'batch\';PreviewShell.rerender()' }) +
         '<div class="row-div"></div>' +
-        listRow('keyboard', '手动输入密钥', '', ic('right', 'chev'), { onClick: 'openEdit()' }) +
+        listRow('keyboard', '手动输入密钥', '', ic('right', 'chev'), { tone: 'indigo', onClick: 'openEdit()' }) +
         '<div class="row-div"></div>' +
-        listRow('import', '导入备份', '从文件、文本或其他验证器导入', ic('right', 'chev'), { onClick: 'proto.sheet=\'\';proto.route=\'import\';proto.importStage=\'source\';PreviewShell.rerender()' }) +
+        listRow('import', '导入备份', '从文件、文本或其他验证器导入', ic('right', 'chev'), { tone: 'orange', onClick: 'proto.sheet=\'\';proto.route=\'import\';proto.importStage=\'source\';PreviewShell.rerender()' }) +
       '</div></div></div>';
   }
   if (proto.sheet === 'group') {
@@ -267,6 +273,13 @@ function renderSheet() {
           '</div>'
         ).join('') +
       '</div></div></div>';
+  }
+  if (proto.sheet === 'uiStyle') {
+    return stylePickerSheet(
+      PreviewShell.getUiStyle(),
+      'selectProtoUiStyle',
+      'proto.sheet=\'\';PreviewShell.rerender()'
+    );
   }
   if (proto.sheet === 'appLock') {
     return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box">' +
@@ -379,8 +392,9 @@ PreviewShell.mount({
   maxScale: 0.92,
   sourceFile: '可点击真机交互模拟器 · 实时倒计时',
   customRow2Html: '',
-  render(canvas, isDark) {
+  render(canvas, isDark, _tab, uiStyle) {
     syncTopControls();
+    const isLum = uiStyle === 'luminous';
     const rem = proto.forceUrgent ? 4 : proto.remSec;
     let body = '';
     let extraOverlay = '';
@@ -388,14 +402,15 @@ PreviewShell.mount({
     if (proto.route === 'home') {
       const hasAccounts = !proto.emptyOverride && proto.accounts.length > 0;
       const filtered = filteredAccounts();
+      const homeTitleHtml = '<span class="home-brand-icon">' + appIconSvg(28) + '</span><span>2FA</span>' + (hasAccounts ? '<span class="home-count-pill">' + proto.accounts.length + ' 令牌</span>' : '');
       if (!hasAccounts) {
-        body = '<div class="top-bar"><div class="title-home">2FA</div><button type="button" class="circle-btn" onclick="proto.route=\'settings\';PreviewShell.rerender()">' + ic('gear') + '</button></div>' +
-          '<div class="center-state"><div class="app-ico-lg">' + appIconSvg(76) + '</div><h3>还没有验证码</h3><p>扫描二维码、手动输入密钥，或导入其他验证器备份</p>' +
+        body = '<div class="top-bar"><div class="title-home">' + homeTitleHtml + '</div><button type="button" class="circle-btn" onclick="proto.route=\'settings\';PreviewShell.rerender()">' + ic('gear') + '</button></div>' +
+          '<div class="center-state"><div class="shield-halo"><div class="app-ico-lg">' + appIconSvg(76) + '</div></div><h3>还没有验证码</h3><p>扫描二维码、手动输入密钥，或导入其他验证器备份</p>' +
           '<button type="button" class="btn-primary compact" style="margin-top:8px" onclick="proto.sheet=\'add\';PreviewShell.rerender()">' + ic('plus') + '添加账号</button></div>';
       } else {
         body =
           '<div class="floating-header' + (proto.frosted ? ' frosted' : '') + '">' +
-            '<div class="top-bar"><div class="title-home">2FA</div><button type="button" class="circle-btn" onclick="proto.route=\'settings\';PreviewShell.rerender()" aria-label="设置">' + ic('gear') + '</button></div>' +
+            '<div class="top-bar"><div class="title-home">' + homeTitleHtml + '</div><button type="button" class="circle-btn" onclick="proto.route=\'settings\';PreviewShell.rerender()" aria-label="设置">' + ic('gear') + '</button></div>' +
             '<div class="header-controls">' +
               '<div class="search-pill">' + ic('search') + '<input placeholder="搜索服务或账号" value="' + escapeHtml(proto.search) + '" oninput="proto.search=this.value;PreviewShell.rerender()"/>' +
                 (proto.search ? '<button type="button" class="clear-mini" onclick="proto.search=\'\';PreviewShell.rerender()">' + ic('x') + '</button>' : '') +
@@ -498,26 +513,31 @@ PreviewShell.mount({
           ? '系统未开'
           : (proto.cloudMode === 'passphrase_e2ee' ? '已同步 · 独立口令' : '已同步 · 自动加密');
       body = subHeader('设置', 'proto.route=\'home\';PreviewShell.rerender()') +
-        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:16px">' +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:16px;padding-top:2px">' +
+          (isLum ? settingsHeroCard({ synced: proto.cloudEnabled && !proto.cloudSysOff, countText: proto.accounts.length + ' 个令牌已加密', onClick: 'proto.route=\'cloudSync\';PreviewShell.rerender()' }) : '') +
           '<div><span class="sec-label">账号与数据</span><div class="card">' +
-            listRow('cloud', '华为云同步', '跨设备加密同步，存于华为云空间', ic('right', 'chev'), { value: cloudSummary, onClick: 'proto.route=\'cloudSync\';PreviewShell.rerender()' }) +
+            (!isLum
+              ? listRow('cloud', '华为云同步', '跨设备加密同步，存于华为云空间', ic('right', 'chev'), { value: cloudSummary, onClick: 'proto.route=\'cloudSync\';PreviewShell.rerender()' }) +
+                '<div class="row-div"></div>'
+              : '') +
+            listRow('doc', '备份与迁移', '备份、恢复和转移账号', ic('right', 'chev'), { tone: 'indigo', onClick: 'proto.route=\'backup\';proto.backupSub=\'hub\';PreviewShell.rerender()' }) +
             '<div class="row-div"></div>' +
-            listRow('doc', '备份与迁移', '备份、恢复和转移账号', ic('right', 'chev'), { onClick: 'proto.route=\'backup\';proto.backupSub=\'hub\';PreviewShell.rerender()' }) +
+            listRow('folder', '分组管理', '新建、重命名或删除账号分组', ic('right', 'chev'), { value: String(proto.groups.length), tone: 'teal', onClick: 'proto.sheet=\'group\';PreviewShell.rerender()' }) +
             '<div class="row-div"></div>' +
-            listRow('folder', '分组管理', '新建、重命名或删除账号分组', ic('right', 'chev'), { value: String(proto.groups.length), onClick: 'proto.sheet=\'group\';PreviewShell.rerender()' }) +
-            '<div class="row-div"></div>' +
-            listRow('trash', '回收站', '已删除账号保留 30 天', ic('right', 'chev'), { value: proto.trash.length ? String(proto.trash.length) : '', onClick: 'proto.route=\'recycle\';PreviewShell.rerender()' }) +
+            listRow('trash', '回收站', '已删除账号保留 30 天', ic('right', 'chev'), { value: proto.trash.length ? String(proto.trash.length) : '', tone: 'orange', onClick: 'proto.route=\'recycle\';PreviewShell.rerender()' }) +
           '</div></div>' +
-          '<div><span class="sec-label">隐私与安全</span><div class="card">' +
-            listRow('lock', '应用锁', '使用设备的解锁方式验证身份', ic('right', 'chev'), { value: proto.appLockOn ? (proto.lockTimeout === 0 ? '立即' : proto.lockTimeout < 60 ? proto.lockTimeout + ' 秒' : (proto.lockTimeout / 60) + ' 分钟') : '未开启', onClick: 'proto.sheet=\'appLock\';PreviewShell.rerender()' }) +
+          '<div><span class="sec-label">外观与隐私</span><div class="card">' +
+            listRow('palette', '界面风格', '默认经典极简，可随时切换鸿蒙光感', ic('right', 'chev'), { value: isLum ? '鸿蒙光感' : '经典极简', tone: 'blue', onClick: 'proto.sheet=\'uiStyle\';PreviewShell.rerender()' }) +
             '<div class="row-div"></div>' +
-            listRow('eye-off', '屏幕保护', '开启后禁止截图和录屏', switchUi(proto.privacyScreen, 'proto.privacyScreen=!proto.privacyScreen;PreviewShell.rerender()')) +
+            listRow('lock', '应用锁', '使用设备的解锁方式验证身份', ic('right', 'chev'), { value: proto.appLockOn ? (proto.lockTimeout === 0 ? '立即' : proto.lockTimeout < 60 ? proto.lockTimeout + ' 秒' : (proto.lockTimeout / 60) + ' 分钟') : '未开启', tone: 'indigo', onClick: 'proto.sheet=\'appLock\';PreviewShell.rerender()' }) +
+            '<div class="row-div"></div>' +
+            listRow('eye-off', '屏幕保护', '开启后禁止截图和录屏', switchUi(proto.privacyScreen, 'proto.privacyScreen=!proto.privacyScreen;PreviewShell.rerender()'), { tone: 'purple' }) +
           '</div></div>' +
           '<div><span class="sec-label">数据重置</span><div class="card">' +
-            listRow('trash', '清空本地数据', '永久删除全部账号、回收站与分组', ic('right', 'chev'), { danger: true, onClick: 'proto.sheet=\'wipe\';PreviewShell.rerender()' }) +
+            listRow('trash', '清空本地数据', '永久删除全部账号、回收站与分组', ic('right', 'chev'), { danger: true, tone: 'red', onClick: 'proto.sheet=\'wipe\';PreviewShell.rerender()' }) +
           '</div></div>' +
           '<div><span class="sec-label">关于</span><div class="card">' +
-            listRow('info', '关于知护2FA', '版本 1.1.0', ic('right', 'chev'), { onClick: 'proto.sheet=\'about\';PreviewShell.rerender()' }) +
+            listRow('info', '关于知护2FA', '版本 1.1.0', ic('right', 'chev'), { tone: 'slate', onClick: 'proto.sheet=\'about\';PreviewShell.rerender()' }) +
           '</div></div>' +
         '</div></div>';
     } else if (proto.route === 'cloudSync') {
@@ -578,7 +598,7 @@ PreviewShell.mount({
               '</div>' +
               radioBlock +
               (proto.cloudEnabled && proto.cloudMode === 'passphrase_e2ee'
-                ? '<div class="card">' + listRow('key', '修改同步口令', '更换后将用新口令重新加密云端数据', ic('right', 'chev'), { onClick: 'proto.cloudPassDraft=\'\';proto.cloudPassConfirm=\'\';proto.sheet=\'cloudPassSetup\';PreviewShell.rerender()' }) + '</div>'
+                ? '<div class="card">' + listRow('key', '修改同步口令', '更换后将用新口令重新加密云端数据', ic('right', 'chev'), { tone: 'blue', onClick: 'proto.cloudPassDraft=\'\';proto.cloudPassConfirm=\'\';proto.sheet=\'cloudPassSetup\';PreviewShell.rerender()' }) + '</div>'
                 : '')
           ) +
           '<div class="hm-footnote" style="text-align:left;padding:0 6px">' +
@@ -685,7 +705,7 @@ PreviewShell.mount({
     }
 
     if (proto.locked) {
-      extraOverlay += '<div class="lock-screen"><div class="app-ico-lg">' + appIconSvg(76) + '</div><h3>知护2FA已锁定</h3><button type="button" class="btn-primary" style="width:200px;margin-top:10px" onclick="proto.locked=false;showToast(\'身份验证通过\')">验证身份解锁</button></div>';
+      extraOverlay += '<div class="lock-screen"><div class="shield-halo"><div class="app-ico-lg">' + appIconSvg(76) + '</div></div><h3>知护2FA已锁定</h3><div class="lock-sub">硬件安全芯片保护中 · 验证身份查看验证码</div><button type="button" class="btn-primary" style="width:210px;margin-top:12px" onclick="proto.locked=false;showToast(\'身份验证通过\')">验证身份解锁</button></div>';
     }
     const routeMeta = {
       home: ['验证码首页', 'pages/Index.ets · OtpCard.ets'],

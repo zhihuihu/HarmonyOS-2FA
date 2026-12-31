@@ -60,7 +60,12 @@ window.sysBar = function () {
   return '<div class="sysbar"><span>09:41</span><span class="sys-icons">' + ic('signal') + ic('wifi') + ic('battery') + '</span></div>';
 };
 window.phoneWrap = function (inner, cls = '', overlay = '') {
-  return '<div class="phone ' + cls + '">' + sysBar() + '<div class="screen-body">' + inner + '</div>' + overlay + '<div class="gesture-bar"></div></div>';
+  let finalCls = cls;
+  const hasExplicitStyle = /\b(classic|luminous)\b/.test(finalCls);
+  if (!hasExplicitStyle && window.PreviewShell && window.PreviewShell.getUiStyle() === 'luminous') {
+    finalCls = (finalCls ? finalCls + ' ' : '') + 'luminous';
+  }
+  return '<div class="phone ' + finalCls + '">' + sysBar() + '<div class="screen-body">' + inner + '</div>' + overlay + '<div class="gesture-bar"></div></div>';
 };
 window.fig = function (markup, title, desc) {
   return '<div class="frame-card">' + markup + '<div class="frame-caption"><strong>' + escapeHtml(title) + '</strong><span>' + escapeHtml(desc) + '</span></div></div>';
@@ -71,21 +76,86 @@ window.subHeader = function (title, backAction = '') {
 window.sheetHeader = function (title, subtitle = '', closeAction = '') {
   return '<div class="sheet-head"><div class="sheet-head-copy"><h3>' + escapeHtml(title) + '</h3>' + (subtitle ? '<p>' + escapeHtml(subtitle) + '</p>' : '') + '</div><button type="button" class="sheet-close" ' + (closeAction ? 'onclick="' + closeAction + '"' : '') + ' aria-label="关闭">' + ic('x') + '</button></div>';
 };
+window.BRAND_ACCENT_RGB = {
+  discord: '88, 101, 242',
+  openai: '16, 163, 127',
+  steam: '27, 86, 152',
+  microsoft: '0, 120, 212',
+  cloudflare: '243, 128, 32',
+  github: '71, 85, 105',
+  aliyun: '255, 106, 0',
+  apple: '100, 116, 139',
+  google: '66, 133, 244',
+  huawei: '207, 10, 44',
+  notion: '71, 85, 105',
+  vercel: '71, 85, 105'
+};
+
 window.listRow = function (iconName, title, sub = '', trailing = ic('right', 'chev'), opts = {}) {
   const dangerCls = opts.danger ? ' danger' : '';
+  const style = opts.uiStyle || (window.PreviewShell ? window.PreviewShell.getUiStyle() : 'classic');
+  const iconHtml = (style === 'luminous' && opts.tone)
+    ? '<span class="row-ic-badge ' + opts.tone + '">' + ic(iconName) + '</span>'
+    : '<span class="row-ic' + dangerCls + '">' + ic(iconName) + '</span>';
   return '<div class="list-row' + (opts.onClick ? ' clickable' : '') + '" ' + (opts.onClick ? 'onclick="' + opts.onClick + '"' : '') + '>' +
-    '<span class="row-ic' + dangerCls + '">' + ic(iconName) + '</span>' +
+    iconHtml +
     '<div class="row-copy"><div class="row-title' + dangerCls + '">' + escapeHtml(title) + '</div>' + (sub ? '<div class="row-sub">' + escapeHtml(sub) + '</div>' : '') + '</div>' +
     (opts.value ? '<span class="row-val">' + escapeHtml(opts.value) + '</span>' : '') +
     trailing +
   '</div>';
 };
+window.stylePickerSheet = function (currentStyle = 'classic', onSelectPrefix = '', onClose = '') {
+  const isClassic = currentStyle !== 'luminous';
+  return '<div class="sheet-scrim"' + (onClose ? ' onclick="if(event.target===this){' + onClose + '}"' : '') + '><div class="sheet-box">' +
+    sheetHeader('界面风格', '随时切换，均同步适配浅色与深色模式', onClose) +
+    '<div class="style-picker-grid">' +
+      '<button type="button" class="style-opt-card' + (isClassic ? ' active' : '') + '"' + (onSelectPrefix ? ' onclick="' + onSelectPrefix + '(\'classic\')"' : '') + '>' +
+        '<div class="style-mini-screen classic-mock">' +
+          '<div class="mini-bar"><span class="mini-title"></span><span class="mini-pill" style="width:10px;opacity:.25"></span></div>' +
+          '<div class="mini-card"><span class="mini-sub"></span><span class="mini-code"></span></div>' +
+          '<div class="mini-card"><span class="mini-sub" style="width:46%"></span><span class="mini-code" style="width:52%"></span></div>' +
+        '</div>' +
+        '<div class="style-opt-head"><span class="style-opt-name">经典极简</span><span class="style-tag">默认</span></div>' +
+        '<div class="style-opt-desc">纯净扁平、高信息密度，保留原版熟悉体验</div>' +
+      '</button>' +
+      '<button type="button" class="style-opt-card' + (!isClassic ? ' active' : '') + '"' + (onSelectPrefix ? ' onclick="' + onSelectPrefix + '(\'luminous\')"' : '') + '>' +
+        '<div class="style-mini-screen luminous-mock">' +
+          '<div class="mini-bar"><span class="mini-title" style="width:44px"></span><span class="mini-pill"></span></div>' +
+          '<div class="mini-card"><span class="mini-sub"></span><span class="mini-code"></span><span class="mini-prog"></span></div>' +
+          '<div class="mini-card"><span class="mini-sub" style="width:46%"></span><span class="mini-code" style="width:52%"></span><span class="mini-prog" style="width:42%"></span></div>' +
+        '</div>' +
+        '<div class="style-opt-head"><span class="style-opt-name">鸿蒙光感</span><span class="style-tag new">新主题</span></div>' +
+        '<div class="style-opt-desc">极光顶晕、品牌微光大圆角卡与柔彩图标徽章</div>' +
+      '</button>' +
+    '</div>' +
+  '</div></div>';
+};
+window.settingsHeroCard = function (opts = {}) {
+  const synced = !!opts.synced;
+  const countText = opts.countText || '9 个令牌已加密';
+  const statusChip = synced
+    ? '<span class="mini-chip good"><span class="dot"></span>华为云已同步</span>'
+    : '<span class="mini-chip blue">华为云同步 · 未开启</span>';
+  return '<div class="settings-hero' + (opts.onClick ? ' clickable' : '') + '" ' + (opts.onClick ? 'onclick="' + opts.onClick + '"' : '') + '>' +
+    '<div class="hm-avatar-lg">N<span class="hm-avatar-hw"><svg viewBox="0 0 48 48"><use href="#brand-huawei"/></svg></span></div>' +
+    '<div class="settings-hero-meta">' +
+      '<div class="hm-profile-name">Nisec</div>' +
+      '<div class="hm-profile-sub">华为账号 · 硬件安全芯片保护</div>' +
+      '<div class="settings-hero-badges">' + statusChip + '<span class="mini-chip">' + escapeHtml(countText) + '</span></div>' +
+    '</div>' +
+    ic('right', 'chev') +
+  '</div>';
+};
 window.switchUi = function (isOn, onClick = '') {
   return '<button type="button" class="switch' + (isOn ? ' on' : '') + '" role="switch" aria-checked="' + isOn + '" ' + (onClick ? 'onclick="' + onClick + '"' : '') + '><span class="switch-knob"></span></button>';
 };
-window.homeHeader = function (frosted = false, kw = '', activeGroup = '全部', showHiddenTip = false) {
+window.homeHeader = function (frosted = false, kw = '', activeGroup = '全部', showHiddenTip = false, count = 9, forceStyle = '') {
+  const titleHtml = '<span class="home-brand-icon">' + appIconSvg(28) + '</span><span>2FA</span>' + (count > 0 ? '<span class="home-count-pill">' + count + ' 令牌</span>' : '');
   return '<div class="floating-header' + (frosted ? ' frosted' : '') + '">' +
-    '<div class="top-bar"><div class="title-home">2FA</div><button type="button" class="circle-btn" aria-label="设置">' + ic('gear') + '</button></div>' +
+    '<div class="top-bar">' +
+      '<div class="title-home">' + titleHtml + '</div>' +
+      '<button type="button" class="circle-btn" aria-label="设置">' + ic('gear') + '</button>' +
+    '</div>' +
     '<div class="header-controls">' +
       '<div class="search-pill">' + ic('search') + (kw ? '<span class="search-typed">' + escapeHtml(kw) + '</span><button type="button" class="clear-mini">' + ic('x') + '</button>' : '<span class="search-placeholder">搜索服务或账号</span>') + '</div>' +
       '<div class="chips-strip">' +
@@ -97,6 +167,8 @@ window.homeHeader = function (frosted = false, kw = '', activeGroup = '全部', 
   '</div>';
 };
 window.renderOtpCard = function (acc, opts = {}) {
+  const style = opts.uiStyle || (window.PreviewShell ? window.PreviewShell.getUiStyle() : 'classic');
+  const isLum = style === 'luminous';
   const rem = opts.rem ?? 13;
   const period = acc.period || 30;
   const hidden = !!opts.hidden;
@@ -105,9 +177,14 @@ window.renderOtpCard = function (acc, opts = {}) {
   const urgent = acc.type !== 'HOTP' && rem <= 5;
   const warn = acc.type !== 'HOTP' && rem > 5 && rem <= 10;
   const ringColor = urgent ? 'var(--danger)' : warn ? 'var(--warning)' : 'var(--primary)';
-  const r = 11.5;
+  const r = isLum ? 13 : 11.5;
+  const vb = isLum ? 32 : 28;
+  const cxy = vb / 2;
   const circ = 2 * Math.PI * r;
   const dashOffset = circ * (1 - rem / period);
+  const pct = Math.max(0, Math.min(100, (rem / period) * 100));
+  const tintRgb = window.BRAND_ACCENT_RGB[acc.iconKey] || '10, 89, 247';
+  const cardTint = 'rgba(' + tintRgb + ', var(--tint-alpha))';
 
   let rightWidget = '';
   if (acc.type === 'HOTP') {
@@ -115,9 +192,9 @@ window.renderOtpCard = function (acc, opts = {}) {
       ? '<button type="button" class="hotp-btn" ' + (opts.hotpClick ? 'onclick="' + opts.hotpClick + '"' : '') + ' aria-label="生成下一码">' + ic('refresh') + '</button>'
       : '';
   } else {
-    rightWidget = '<div class="ring-wrap"><svg viewBox="0 0 28 28">' +
-      '<circle class="ring-bg" cx="14" cy="14" r="' + r + '"/>' +
-      '<circle class="ring-fg" cx="14" cy="14" r="' + r + '" stroke="' + ringColor + '" stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + dashOffset.toFixed(2) + '"/>' +
+    rightWidget = '<div class="ring-wrap"><svg viewBox="0 0 ' + vb + ' ' + vb + '">' +
+      '<circle class="ring-bg" cx="' + cxy + '" cy="' + cxy + '" r="' + r + '"/>' +
+      '<circle class="ring-fg" cx="' + cxy + '" cy="' + cxy + '" r="' + r + '" stroke="' + ringColor + '" stroke-dasharray="' + circ.toFixed(2) + '" stroke-dashoffset="' + dashOffset.toFixed(2) + '"/>' +
       '</svg><span class="ring-num" style="color:' + ringColor + '">' + rem + '</span></div>';
   }
 
@@ -134,17 +211,25 @@ window.renderOtpCard = function (acc, opts = {}) {
 
   const codeText = hidden ? maskCode(acc) : formatCode(acc.code);
   const codeCls = 'otp-code' + (acc.digits >= 8 ? ' long' : '') + (!hidden && urgent ? ' urgent' : '');
+  const cardCls = 'otp-card' + (opts.cardClick ? ' clickable' : '') + (isLum && acc.isPinned ? ' pinned' : '') + (isLum && !hidden && urgent ? ' urgent-card' : '');
+  const pinHtml = acc.isPinned
+    ? (isLum ? '<span class="pin-tag">' + ic('pin') + '置顶</span>' : '<span class="pin-dot" title="已置顶"></span>')
+    : '';
+  const progressBar = (isLum && acc.type !== 'HOTP')
+    ? '<div class="otp-progress-track"><div class="otp-progress-fill" style="width:' + pct.toFixed(1) + '%;background:' + ringColor + '"></div></div>'
+    : '';
 
-  return '<div class="otp-card' + (opts.cardClick ? ' clickable' : '') + '" ' + (opts.cardClick ? 'onclick="' + opts.cardClick + '"' : '') + '>' +
+  return '<div class="' + cardCls + '" style="--card-tint:' + cardTint + '" ' + (opts.cardClick ? 'onclick="' + opts.cardClick + '"' : '') + '>' +
     '<div class="otp-top">' +
       brandSvg(acc.iconKey, '', acc.badge || (acc.issuer || '?')[0], acc.accent || '#0A59F7') +
       '<div class="otp-meta">' +
-        '<div class="otp-issuer-row"><span class="otp-issuer">' + escapeHtml(acc.issuer) + '</span>' + (acc.isPinned ? '<span class="pin-dot" title="已置顶"></span>' : '') + '</div>' +
+        '<div class="otp-issuer-row"><span class="otp-issuer">' + escapeHtml(acc.issuer) + '</span>' + pinHtml + '</div>' +
         '<div class="otp-acc">' + escapeHtml(acc.accountName || acc.groupName || '未分组') + '</div>' +
       '</div>' +
       rightWidget +
     '</div>' +
     '<div class="otp-bottom"><span class="' + codeCls + '">' + codeText + '</span>' + badge + '</div>' +
+    progressBar +
   '</div>';
 };
 window.qrMockSvg = function () {
@@ -166,9 +251,10 @@ window.qrMockSvg = function () {
   return '<div class="qr-box"><svg viewBox="0 0 21 21" width="182" height="182" fill="#111827">' + rects + '</svg></div>';
 };
 
-/* Theme & Shell Bootstrap */
+/* Theme & Dual-Style Shell Bootstrap */
 window.PreviewShell = (function () {
   let themeMode = 'system';
+  let uiStyle = 'classic';
   let activeSubTab = 0;
   let config = null;
 
@@ -176,6 +262,16 @@ window.PreviewShell = (function () {
     if (themeMode === 'dark') return true;
     if (themeMode === 'light') return false;
     return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  }
+
+  function applyStyle(style) {
+    uiStyle = style === 'luminous' ? 'luminous' : 'classic';
+    try { localStorage.setItem('zhihu2fa-ui-style', uiStyle); } catch {}
+    ['classic', 'luminous'].forEach((k) => {
+      const btn = document.getElementById('style-' + k);
+      if (btn) btn.classList.toggle('active', k === uiStyle);
+    });
+    renderStage();
   }
 
   function applyTheme(mode) {
@@ -221,7 +317,7 @@ window.PreviewShell = (function () {
     const canvas = document.getElementById('stage-canvas');
     if (!canvas) return;
     const dark = isResolvedDark();
-    config.render(canvas, dark, activeSubTab);
+    config.render(canvas, dark, activeSubTab, uiStyle);
     requestAnimationFrame(fitStage);
   }
 
@@ -233,6 +329,8 @@ window.PreviewShell = (function () {
     try {
       const saved = localStorage.getItem('zhihu2fa-ui-color-scheme');
       if (saved === 'light' || saved === 'dark') themeMode = saved;
+      const savedStyle = localStorage.getItem('zhihu2fa-ui-style');
+      if (savedStyle === 'classic' || savedStyle === 'luminous') uiStyle = savedStyle;
     } catch {}
 
     const navLinks = window.PREVIEW_PAGES.map((p) => {
@@ -260,6 +358,10 @@ window.PreviewShell = (function () {
           '<strong>知护2FA</strong><span class="ver">v1.1.0</span>' +
         '</a>' +
         '<nav class="page-tabs" aria-label="页面切换">' + navLinks + '</nav>' +
+        '<div class="seg" role="group" aria-label="界面风格切换">' +
+          '<button id="style-classic" type="button" onclick="PreviewShell.setStyle(\'classic\')">经典极简</button>' +
+          '<button id="style-luminous" type="button" onclick="PreviewShell.setStyle(\'luminous\')">鸿蒙光感</button>' +
+        '</div>' +
         '<div class="seg" role="group" aria-label="主题切换">' +
           '<button id="theme-light" type="button" onclick="PreviewShell.setTheme(\'light\')">浅色</button>' +
           '<button id="theme-dark" type="button" onclick="PreviewShell.setTheme(\'dark\')">深色</button>' +
@@ -288,12 +390,18 @@ window.PreviewShell = (function () {
         if (themeMode === 'system') renderStage();
       });
     }
+    ['classic', 'luminous'].forEach((k) => {
+      const btn = document.getElementById('style-' + k);
+      if (btn) btn.classList.toggle('active', k === uiStyle);
+    });
     applyTheme(themeMode);
   }
 
   return {
     mount,
     setTheme: applyTheme,
+    setStyle: applyStyle,
+    getUiStyle: () => uiStyle,
     selectSubTab,
     fitStage,
     isResolvedDark,

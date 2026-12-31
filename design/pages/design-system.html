@@ -18,28 +18,51 @@ PreviewShell.mount({
   pageId: 'design-system',
   sourceFile: 'theme/AppTheme.ets · resources/base/media/',
   subTabs: ['应用图标、色板 Token 与尺寸规范', '全部 44 个内置品牌图标（11 × 4 总览）'],
-  render(canvas, _isDark, tab) {
+  render(canvas, _isDark, tab, uiStyle) {
     if (tab === 0) {
-      const lightTokens = [
-        ['pageBg 画布底色', '#F1F3F5'],
-        ['cardBg 卡片容器', '#FFFFFF'],
-        ['subtleSurface 浅层表面', 'rgba(0,0,0,0.04)'],
-        ['textPrimary 主文字', 'rgba(0,0,0,0.90)'],
-        ['primary 鸿蒙主蓝', '#0A59F7'],
-        ['warning ≤10s 预警', '#9A4F08'],
-        ['success 已复制/新增', '#087449'],
-        ['danger ≤5s / 删除', '#BD3026']
-      ];
-      const darkTokens = [
-        ['pageBg OLED 纯黑', '#000000'],
-        ['cardBg 深灰卡片', '#1C1C1E'],
-        ['subtleSurface 深浅层', 'rgba(255,255,255,0.08)'],
-        ['textPrimary 主文字', 'rgba(255,255,255,0.90)'],
-        ['primary 亮操作蓝', '#5C93FF'],
-        ['warning ≤10s 预警', '#FF9838'],
-        ['success 已复制/新增', '#26C281'],
-        ['danger ≤5s / 删除', '#FF5A45']
-      ];
+      const isLum = uiStyle === 'luminous';
+      const lightTokens = isLum
+        ? [
+            ['pageBg 清透冷瓷灰', '#F2F4F8'],
+            ['ambientGlow 顶部柔光', 'rgba(10,89,247,0.11)'],
+            ['cardBg 20vp 柔光卡片', '#FFFFFF'],
+            ['cardBorder 微光描边', 'rgba(15,23,42,0.055)'],
+            ['primary 鸿蒙渐变蓝', '#2E7DFF → #0A59F7'],
+            ['warning ≤10s 琥珀', '#B45309'],
+            ['success 翡翠绿', '#058055'],
+            ['danger ≤5s / 删除', '#C82D24']
+          ]
+        : [
+            ['pageBg 画布底色', '#F1F3F5'],
+            ['cardBg 16vp 纯白卡', '#FFFFFF'],
+            ['subtleSurface 浅层表面', 'rgba(0,0,0,0.04)'],
+            ['textPrimary 主文字', 'rgba(0,0,0,0.90)'],
+            ['primary 鸿蒙主蓝', '#0A59F7'],
+            ['warning ≤10s 预警', '#9A4F08'],
+            ['success 已复制/新增', '#087449'],
+            ['danger ≤5s / 删除', '#BD3026']
+          ];
+      const darkTokens = isLum
+        ? [
+            ['pageBg OLED 深空黑', '#050608'],
+            ['ambientGlow 极光顶晕', 'rgba(58,130,255,0.18)'],
+            ['cardBg 石墨浮层卡', '#16181E'],
+            ['cardBorder 玻璃折光边', 'rgba(255,255,255,0.085)'],
+            ['primary 亮极光蓝', '#6BA0FF → #2864E6'],
+            ['warning ≤10s 暖橙', '#FFA347'],
+            ['success 翡翠亮绿', '#2CD38E'],
+            ['danger ≤5s / 删除', '#FF6452']
+          ]
+        : [
+            ['pageBg OLED 纯黑', '#000000'],
+            ['cardBg 深灰卡片', '#1C1C1E'],
+            ['subtleSurface 深浅层', 'rgba(255,255,255,0.08)'],
+            ['textPrimary 主文字', 'rgba(255,255,255,0.90)'],
+            ['primary 亮操作蓝', '#5C93FF'],
+            ['warning ≤10s 预警', '#FF9838'],
+            ['success 已复制/新增', '#26C281'],
+            ['danger ≤5s / 删除', '#FF5A45']
+          ];
       const renderSwatches = (arr) => arr.map(([n, c]) =>
         '<div class="swatch-row"><span class="swatch-dot" style="background:' + c + '"></span><span>' + n + '</span><code>' + c + '</code></div>'
       ).join('');
@@ -52,20 +75,20 @@ PreviewShell.mount({
               '<div class="logo-box light"><div style="width:68px;height:68px;border-radius:18px;overflow:hidden;box-shadow:0 4px 12px rgba(10,89,247,.18)">' + appIconSvg(68) + '</div>浅色桌面</div>' +
               '<div class="logo-box dark"><div style="width:68px;height:68px;border-radius:18px;overflow:hidden">' + appIconSvg(68) + '</div>深色桌面</div>' +
             '</div>' +
-            '<h3 style="margin-top:8px">关键尺寸与圆角规范</h3>' +
+            '<h3 style="margin-top:8px">' + (isLum ? '鸿蒙光感主题规范' : '经典极简（默认）规范') + '</h3>' +
             '<div class="spec-table">' +
-              '<div class="spec-kv"><small>首页标题</small><b>26 fp Bold</b></div>' +
+              '<div class="spec-kv"><small>首页标题</small><b>' + (isLum ? '24 fp + 28vp 盾标 + 令牌数' : '26 fp + 28vp 盾标 + 令牌数') + '</b></div>' +
               '<div class="spec-kv"><small>次级页标题</small><b>20 fp Bold</b></div>' +
-              '<div class="spec-kv"><small>6位 / Steam 码</small><b>27 fp 等宽</b></div>' +
-              '<div class="spec-kv"><small>8位 长验证码</small><b>23 fp 等宽</b></div>' +
-              '<div class="spec-kv"><small>卡片圆角 / 边距</small><b>16 vp / 16 vp</b></div>' +
-              '<div class="spec-kv"><small>搜索栏 / 胶囊</small><b>22 vp / 16 vp</b></div>' +
-              '<div class="spec-kv"><small>主按钮 / FAB</small><b>48 vp / 56×56</b></div>' +
-              '<div class="spec-kv"><small>列表图标 / 环</small><b>36 vp / 28 vp</b></div>' +
+              '<div class="spec-kv"><small>6位 / Steam 码</small><b>' + (isLum ? '30 fp 等宽 Bold' : '27 fp 等宽 Bold') + '</b></div>' +
+              '<div class="spec-kv"><small>8位 长验证码</small><b>' + (isLum ? '25 fp 等宽 Bold' : '23 fp 等宽 Bold') + '</b></div>' +
+              '<div class="spec-kv"><small>卡片圆角 / 氛围</small><b>' + (isLum ? '20 vp / 品牌微光' : '16 vp / 纯净扁平') + '</b></div>' +
+              '<div class="spec-kv"><small>列表图标 / 环</small><b>' + (isLum ? '40 vp / 32 vp' : '36 vp / 28 vp') + '</b></div>' +
+              '<div class="spec-kv"><small>设置图标风格</small><b>' + (isLum ? '32 vp 柔彩圆角' : '20 fp 极简线框') + '</b></div>' +
+              '<div class="spec-kv"><small>底轨倒计时条</small><b>' + (isLum ? '2.5 vp 柔光进度' : '无（仅环形）') + '</b></div>' +
             '</div>' +
           '</div>' +
-          '<div class="ds-card"><h3>浅色模式 Token（LIGHT_PALETTE）</h3><div>' + renderSwatches(lightTokens) + '</div></div>' +
-          '<div class="ds-card"><h3>OLED 深色模式 Token（DARK_PALETTE）</h3><div>' + renderSwatches(darkTokens) + '</div></div>' +
+          '<div class="ds-card"><h3>' + (isLum ? '鸿蒙光感 · 浅色 Token' : '经典极简 · 浅色 Token') + '</h3><div>' + renderSwatches(lightTokens) + '</div></div>' +
+          '<div class="ds-card"><h3>' + (isLum ? '鸿蒙光感 · 深色 Token' : '经典极简 · 深色 Token') + '</h3><div>' + renderSwatches(darkTokens) + '</div></div>' +
         '</div>';
     } else {
       canvas.innerHTML =

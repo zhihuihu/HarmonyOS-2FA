@@ -23,6 +23,7 @@ import { PersistentAssetStore } from './PersistentAssetStore';
 import { ScanService } from './ScanService';
 import { TransferService } from './TransferService';
 import { VaultRepository } from './VaultRepository';
+import { normalizeUiStyle, UiStyle } from '../theme/AppTheme';
 
 const SETTINGS_PREF = 'zerokey_user_settings';
 const KEY_CUSTOM_GROUPS = 'custom_groups_v1';
@@ -36,6 +37,7 @@ export interface AppSettings {
   biometricLockEnabled: boolean;
   lockTimeoutSeconds: number;
   privacyModeEnabled: boolean;
+  uiStyle: UiStyle;
 }
 
 export interface InMemoryImportSession {
@@ -47,7 +49,8 @@ export interface InMemoryImportSession {
 const DEFAULT_SETTINGS: AppSettings = {
   biometricLockEnabled: false,
   lockTimeoutSeconds: 60,
-  privacyModeEnabled: false
+  privacyModeEnabled: false,
+  uiStyle: 'classic'
 };
 
 /**
@@ -72,7 +75,8 @@ export class VaultStore {
   private settings: AppSettings = {
     biometricLockEnabled: DEFAULT_SETTINGS.biometricLockEnabled,
     lockTimeoutSeconds: DEFAULT_SETTINGS.lockTimeoutSeconds,
-    privacyModeEnabled: DEFAULT_SETTINGS.privacyModeEnabled
+    privacyModeEnabled: DEFAULT_SETTINGS.privacyModeEnabled,
+    uiStyle: DEFAULT_SETTINGS.uiStyle
   };
   private accounts: OtpAccount[] = [];
   private trashAccounts: OtpAccount[] = [];
@@ -291,20 +295,30 @@ export class VaultStore {
     return {
       biometricLockEnabled: this.settings.biometricLockEnabled,
       lockTimeoutSeconds: this.settings.lockTimeoutSeconds,
-      privacyModeEnabled: this.settings.privacyModeEnabled
+      privacyModeEnabled: this.settings.privacyModeEnabled,
+      uiStyle: this.settings.uiStyle
     };
   }
 
   async updateSettings(next: AppSettings): Promise<void> {
+    const normalizedStyle = normalizeUiStyle(next.uiStyle);
+    const saved: AppSettings = {
+      biometricLockEnabled: next.biometricLockEnabled,
+      lockTimeoutSeconds: next.lockTimeoutSeconds,
+      privacyModeEnabled: next.privacyModeEnabled,
+      uiStyle: normalizedStyle
+    };
     if (this.context) {
       const pref = await preferences.getPreferences(this.context, SETTINGS_PREF);
-      await pref.put('biometricLockEnabled', next.biometricLockEnabled);
-      await pref.put('lockTimeoutSeconds', next.lockTimeoutSeconds);
-      await pref.put('privacyModeEnabled', next.privacyModeEnabled);
+      await pref.put('biometricLockEnabled', saved.biometricLockEnabled);
+      await pref.put('lockTimeoutSeconds', saved.lockTimeoutSeconds);
+      await pref.put('privacyModeEnabled', saved.privacyModeEnabled);
+      await pref.put('uiStyle', saved.uiStyle);
       await pref.flush();
     }
-    this.settings = next;
-    this.applyWindowPrivacyMode(next.privacyModeEnabled);
+    this.settings = saved;
+    AppStorage.setOrCreate<string>('uiStyle', saved.uiStyle);
+    this.applyWindowPrivacyMode(saved.privacyModeEnabled);
     this.bumpVaultRevision();
   }
 
@@ -313,11 +327,14 @@ export class VaultStore {
       return;
     }
     const pref = await preferences.getPreferences(this.context, SETTINGS_PREF);
+    const rawStyle = (await pref.get('uiStyle', DEFAULT_SETTINGS.uiStyle)) as string;
     this.settings = {
       biometricLockEnabled: (await pref.get('biometricLockEnabled', DEFAULT_SETTINGS.biometricLockEnabled)) as boolean,
       lockTimeoutSeconds: (await pref.get('lockTimeoutSeconds', DEFAULT_SETTINGS.lockTimeoutSeconds)) as number,
-      privacyModeEnabled: (await pref.get('privacyModeEnabled', DEFAULT_SETTINGS.privacyModeEnabled)) as boolean
+      privacyModeEnabled: (await pref.get('privacyModeEnabled', DEFAULT_SETTINGS.privacyModeEnabled)) as boolean,
+      uiStyle: normalizeUiStyle(rawStyle)
     };
+    AppStorage.setOrCreate<string>('uiStyle', this.settings.uiStyle);
     this.applyWindowPrivacyMode(this.settings.privacyModeEnabled);
     const rawGroups = (await pref.get(KEY_CUSTOM_GROUPS, '[]')) as string;
     try {
@@ -899,8 +916,10 @@ export class VaultStore {
     this.settings = {
       biometricLockEnabled: DEFAULT_SETTINGS.biometricLockEnabled,
       lockTimeoutSeconds: DEFAULT_SETTINGS.lockTimeoutSeconds,
-      privacyModeEnabled: DEFAULT_SETTINGS.privacyModeEnabled
+      privacyModeEnabled: DEFAULT_SETTINGS.privacyModeEnabled,
+      uiStyle: DEFAULT_SETTINGS.uiStyle
     };
+    AppStorage.setOrCreate<string>('uiStyle', this.settings.uiStyle);
     this.applyWindowPrivacyMode(this.settings.privacyModeEnabled);
 
     if (this.context) {

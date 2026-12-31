@@ -8,6 +8,7 @@ export default class EntryAbility extends UIAbility {
   onCreate(_want: Want, _launchParam: AbilityConstant.LaunchParam): void {
     const isDark = this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
     AppStorage.setOrCreate<boolean>('isDarkMode', isDark);
+    AppStorage.setOrCreate<string>('uiStyle', 'classic');
     AppStorage.setOrCreate<number>('safeTopVp', 38);
     AppStorage.setOrCreate<number>('safeBottomVp', 24);
     VaultStore.getInstance().init(this.context);
