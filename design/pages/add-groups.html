@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try{const s=localStorage.getItem('xuanxia-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>玄匣2FA UI预览 · 2. 添加面板与分组管理</title>
+<link rel="stylesheet" href="../assets/preview-base.css">
+</head>
+<body>
+<header id="topbar" class="topbar"></header>
+<main id="stage" class="stage"><div id="stage-canvas" class="stage-canvas"></div></main>
+<script src="../assets/preview-icons.js"></script>
+<script src="../assets/preview-common.js"></script>
+<script>
+PreviewShell.mount({
+  pageId: 'add-groups',
+  subtitle: '初次空库引导、添加账号半模态（4 入口）与分组管理半模态（行内重命名 & 删除回退确认）',
+  sourceFile: 'pages/Index.ets · components/GroupManagerView.ets',
+  render(canvas, isDark) {
+    const pCls = isDark ? 'dark' : '';
+    const A = window.DEMO_ACCOUNTS;
+
+    const emptyBase =
+      '<div class="top-bar"><div class="title-home">2FA</div><button type="button" class="circle-btn">' + ic('gear') + '</button></div>' +
+      '<div class="center-state">' +
+        '<div class="app-ico-lg">' + appIconSvg(76) + '</div>' +
+        '<h3>还没有验证码</h3>' +
+        '<p>扫描二维码、手动输入密钥，或导入其他验证器备份</p>' +
+        '<button type="button" class="btn-primary compact" style="margin-top:8px">' + ic('plus') + '添加账号</button>' +
+      '</div>';
+
+    const f1 = phoneWrap(emptyBase, pCls);
+
+    const f2 = phoneWrap(
+      emptyBase,
+      pCls,
+      '<div class="sheet-scrim"><div class="sheet-box">' +
+        sheetHeader('添加账号') +
+        '<div style="background:var(--subtle);border-radius:16px;overflow:hidden">' +
+          listRow('scan', '扫描二维码', '支持标准码与 Google 迁移码') +
+          '<div class="row-div"></div>' +
+          listRow('photo', '从相册识别二维码') +
+          '<div class="row-div"></div>' +
+          listRow('keyboard', '手动输入密钥') +
+          '<div class="row-div"></div>' +
+          listRow('import', '导入备份', '从文件、文本或其他验证器导入') +
+        '</div>' +
+      '</div></div>'
+    );
+
+    const f3 = phoneWrap(
+      homeHeader(false) +
+      '<div class="scroll-area"><div class="otp-stack">' + renderOtpCard(A[0], { rem: 18 }) + renderOtpCard(A[1], { rem: 18 }) + '</div></div>',
+      pCls,
+      '<div class="sheet-scrim"><div class="sheet-box page-bg" style="max-height:78%">' +
+        sheetHeader('分组管理', '4 个分组') +
+        '<div style="display:flex;align-items:center;gap:8px;padding:4px 6px 4px 14px;background:var(--card-bg);border-radius:21px">' +
+          '<span style="flex:1;font-size:14px;color:var(--text-tertiary)">新建分组名称</span>' +
+          '<button type="button" style="height:34px;padding:0 16px;border-radius:17px;border:0;background:var(--primary);color:var(--on-primary);font-size:13px;font-weight:600">新建</button>' +
+        '</div>' +
+        '<div class="card">' +
+          '<div style="padding:10px 10px 10px 14px;display:flex;align-items:center;gap:10px">' +
+            '<span style="color:var(--primary)">' + ic('folder') + '</span>' +
+            '<div style="flex:1;height:36px;border-radius:10px;background:var(--subtle);padding:0 10px;display:flex;align-items:center;font-size:14px;font-weight:500">工作账号</div>' +
+            '<span style="width:32px;height:32px;border-radius:16px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center">' + ic('check') + '</span>' +
+            '<span style="width:32px;height:32px;color:var(--text-secondary);display:grid;place-items:center">' + ic('x') + '</span>' +
+          '</div>' +
+          '<div class="row-div"></div>' +
+          '<div style="padding:10px 10px 10px 14px;display:flex;flex-direction:column;gap:8px">' +
+            '<div style="display:flex;align-items:center;gap:12px">' +
+              ic('folder') +
+              '<div class="row-copy"><div class="row-title">开发</div><div class="row-sub">3 个账号</div></div>' +
+              '<span style="color:var(--text-secondary);padding:6px">' + ic('edit') + '</span>' +
+              '<span style="color:var(--danger);padding:6px">' + ic('trash') + '</span>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:8px;padding:8px 8px 8px 10px;border-radius:12px;background:var(--danger-soft)">' +
+              '<span style="flex:1;font-size:11.5px;color:var(--danger)">删除后 3 个账号移回「工作」</span>' +
+              '<span style="padding:5px 10px;border-radius:9px;background:var(--danger);color:var(--on-danger);font-size:12px;font-weight:600">删除</span>' +
+              '<span style="padding:5px 9px;border-radius:9px;background:var(--subtle);color:var(--text-secondary);font-size:12px">取消</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="row-div"></div>' +
+          '<div style="padding:10px 10px 10px 14px;display:flex;align-items:center;gap:12px">' +
+            ic('folder') +
+            '<div class="row-copy"><div class="row-title">娱乐</div><div class="row-sub">2 个账号</div></div>' +
+            '<span style="color:var(--text-secondary);padding:6px">' + ic('edit') + '</span>' +
+            '<span style="color:var(--danger);padding:6px">' + ic('trash') + '</span>' +
+          '</div>' +
+        '</div>' +
+      '</div></div>'
+    );
+
+    canvas.innerHTML =
+      fig(f1, '01 · 初次空库状态', '无 FAB 防遮挡，居中应用图标与引导添加按钮') +
+      fig(f2, '02 · 添加账号半模态', '扫码、相册识别、手动输入、导入备份 4 入口') +
+      fig(f3, '03 · 分组管理半模态', '顶部固定新建、行内就地重命名与删除回退提示');
+  }
+});
+</script>
+</body>
+</html>

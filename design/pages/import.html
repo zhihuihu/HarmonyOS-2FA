@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try{const s=localStorage.getItem('xuanxia-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>玄匣2FA UI预览 · 4. 导入备份与冲突处理</title>
+<link rel="stylesheet" href="../assets/preview-base.css">
+</head>
+<body>
+<header id="topbar" class="topbar"></header>
+<main id="stage" class="stage"><div id="stage-canvas" class="stage-canvas"></div></main>
+<script src="../assets/preview-icons.js"></script>
+<script src="../assets/preview-common.js"></script>
+<script>
+PreviewShell.mount({
+  pageId: 'import',
+  subtitle: '支持本应用、Google 多码连扫、Aegis、2FAS、Bitwarden、1Password 与通用 JSON 自动识别去重',
+  sourceFile: 'pages/ImportPage.ets · core/migration/Deduplicator.ts',
+  render(canvas, isDark) {
+    const pCls = isDark ? 'dark' : '';
+
+    const f1 = phoneWrap(
+      subHeader('导入备份') +
+      '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:12px">' +
+        '<span class="sec-label" style="padding-bottom:0">选择旧验证器导出的文件、文本或二维码</span>' +
+        '<div style="padding:13px 14px;border-radius:16px;background:var(--primary-soft);display:flex;align-items:center;gap:10px">' +
+          '<div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--primary)">已扫描 1 / 2 张迁移码，请继续扫描下一张</div><div style="font-size:11px;color:var(--text-secondary);margin-top:2px">重复扫描同一张不会增加进度</div></div>' +
+          '<span style="padding:7px 12px;border-radius:10px;background:var(--primary);color:var(--on-primary);font-size:12.5px;font-weight:600;flex:none">继续扫描</span>' +
+        '</div>' +
+        '<div class="card">' +
+          listRow('doc', '选择备份文件', '支持本应用、Aegis、2FAS、Bitwarden 及通用 JSON') +
+          '<div class="row-div"></div>' +
+          listRow('copy', '粘贴备份文本', '从剪贴板读取或手动粘贴') +
+          '<div class="row-div"></div>' +
+          listRow('scan', '扫描迁移二维码', '支持多张 Google 迁移码连续扫描') +
+          '<div class="row-div"></div>' +
+          listRow('photo', '从相册读取二维码', '选择保存的迁移二维码图片') +
+        '</div>' +
+        '<div class="card-pad" style="display:flex;flex-direction:column;gap:10px">' +
+          '<strong style="font-size:15px">输入备份口令以解锁</strong>' +
+          '<div class="field-input" style="height:44px">••••••••••••</div>' +
+          '<button type="button" class="btn-primary rect" style="height:44px">解锁并预览</button>' +
+        '</div>' +
+      '</div></div>',
+      pCls
+    );
+
+    const f2 = phoneWrap(
+      subHeader('确认添加') +
+      '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:14px">' +
+        '<div class="card-pad" style="display:flex;align-items:center;gap:14px">' +
+          brandSvg('github', 'lg') +
+          '<div><div style="font-size:17px;font-weight:700">GitHub</div><div style="font-size:13px;color:var(--text-secondary);margin-top:2px">dev@example.com</div></div>' +
+        '</div>' +
+        '<div class="card-pad" style="display:flex;flex-direction:column;gap:14px">' +
+          '<div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:var(--text-secondary)">类型</span><b>时间型验证码</b></div>' +
+          '<div class="row-div full"></div>' +
+          '<div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:var(--text-secondary)">位数</span><b>6 位</b></div>' +
+          '<div class="row-div full"></div>' +
+          '<div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:var(--text-secondary)">更新周期</span><b>30 秒</b></div>' +
+        '</div>' +
+      '</div></div>' +
+      '<div class="sticky-footer"><button type="button" class="btn-primary">确认添加</button></div>',
+      pCls
+    );
+
+    const f3 = phoneWrap(
+      subHeader('确认导入') +
+      '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:12px">' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap"><span class="pill-tag good">新增 2 项</span><span class="pill-tag muted">重复 1 项</span><span class="pill-tag warn">待处理 1 项</span></div>' +
+        '<div class="card">' +
+          '<div style="display:flex;align-items:center;gap:10px;padding:12px"><span class="chk checked">' + ic('check') + '</span>' + brandSvg('github', 'sm') + '<div class="row-copy"><div class="row-title" style="font-size:14px">GitHub</div><div class="row-sub">dev@example.com</div></div><span class="pill-tag good">新增</span></div>' +
+          '<div class="row-div"></div>' +
+          '<div style="display:flex;align-items:center;gap:10px;padding:12px"><span class="chk checked">' + ic('check') + '</span>' + brandSvg('steam', 'sm') + '<div class="row-copy"><div class="row-title" style="font-size:14px">Steam</div><div class="row-sub">player_2026</div></div><span class="pill-tag good">新增</span></div>' +
+          '<div class="row-div"></div>' +
+          '<div style="display:flex;align-items:center;gap:10px;padding:12px"><span class="chk disabled"></span>' + brandSvg('google', 'sm') + '<div class="row-copy"><div class="row-title" style="font-size:14px">Google</div><div class="row-sub">alex.chen@gmail.com</div></div><span class="pill-tag muted">已存在</span></div>' +
+          '<div class="row-div"></div>' +
+          '<div style="display:flex;align-items:center;gap:10px;padding:12px"><span class="chk"></span>' + brandSvg('aliyun', 'sm') + '<div class="row-copy"><div class="row-title" style="font-size:14px">阿里云</div><div class="row-sub">ops@company.cn</div></div><span class="pill-tag warn">查看差异 ›</span></div>' +
+        '</div>' +
+      '</div></div>',
+      pCls,
+      '<div class="sheet-scrim"><div class="sheet-box">' +
+        sheetHeader('相同密钥但资料有差异') +
+        '<div class="info-box"><div style="color:var(--text-primary)">导入项：阿里云（生产）/ ops@company.cn</div><div style="margin-top:4px">现有项：阿里云 / ops@company.cn</div></div>' +
+        '<button type="button" class="btn-primary rect" style="height:44px;font-size:14px">更新资料（保留原密钥与 HOTP 计数）</button>' +
+        '<button type="button" class="btn-subtle">同时保留两个账号</button>' +
+        '<button type="button" class="btn-ghost-primary" style="color:var(--text-secondary)">跳过（保留现有账号）</button>' +
+      '</div></div>'
+    );
+
+    canvas.innerHTML =
+      fig(f1, '01 · 导入来源 & 口令解锁', 'Google 多码连扫进度横幅与加密备份解锁卡片') +
+      fig(f2, '02 · 单条扫码确认', '识别标准 otpauth:// 后核对参数再写入') +
+      fig(f3, '03 · 批量预览 & 冲突决策', '自动分类新增/重复/待处理，冲突项独立决策');
+  }
+});
+</script>
+</body>
+</html>

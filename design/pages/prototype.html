@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try{const s=localStorage.getItem('xuanxia-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>玄匣2FA UI预览 · 真机交互原型</title>
+<link rel="stylesheet" href="../assets/preview-base.css">
+</head>
+<body>
+<header id="topbar" class="topbar"></header>
+<main id="stage" class="stage"><div id="stage-canvas" class="stage-canvas"></div></main>
+<script src="../assets/preview-icons.js"></script>
+<script src="../assets/preview-common.js"></script>
+<script>
+const proto = {
+  route: 'home',
+  accounts: JSON.parse(JSON.stringify(window.DEMO_ACCOUNTS)),
+  trash: JSON.parse(JSON.stringify(window.DEMO_TRASH)),
+  groups: ['默认分组', '工作', '娱乐', '开发', '个人'],
+  selectedGroup: '全部',
+  search: '',
+  frosted: false,
+  emptyOverride: false,
+  locked: false,
+  hideCodes: false,
+  forceUrgent: false,
+  revealedIds: {},
+  copiedId: '',
+  swipeDemoId: '',
+  contextMenuId: '',
+  undoLabel: '',
+  sheet: '',
+  editingId: '',
+  editIssuer: '',
+  editAccount: '',
+  editSecret: '',
+  editGroup: '默认分组',
+  editIconKey: 'auto',
+  editAdvanced: false,
+  editType: 'TOTP',
+  editAlg: 'SHA1',
+  editDigits: 6,
+  editPeriod: 30,
+  iconSearch: '',
+  secretRevealed: false,
+  importStage: 'source',
+  importShowPaste: false,
+  appLockOn: false,
+  lockTimeout: 30,
+  sensitiveAuth: true,
+  autoClearClip: true,
+  privacyScreen: true,
+  backupSub: 'hub',
+  backupEncrypted: true,
+  exportFormat: 'google_qr',
+  googleQrPage: 0,
+  newGroupDraft: '',
+  renamingGroup: '',
+  renameDraft: '',
+  deleteConfirmGroup: '',
+  toastMsg: '',
+  toastTimer: null,
+  remSec: 30 - (Math.floor(Date.now() / 1000) % 30)
+};
+
+function showToast(msg) {
+  proto.toastMsg = msg;
+  clearTimeout(proto.toastTimer);
+  PreviewShell.rerender();
+  proto.toastTimer = setTimeout(() => { proto.toastMsg = ''; PreviewShell.rerender(); }, 2000);
+}
+function filteredAccounts() {
+  if (proto.emptyOverride) return [];
+  const kw = proto.search.trim().toLowerCase();
+  return proto.accounts.filter((a) => {
+    if (proto.selectedGroup !== '全部' && a.groupName !== proto.selectedGroup) return false;
+    if (kw && !a.issuer.toLowerCase().includes(kw) && !a.accountName.toLowerCase().includes(kw) && !(a.groupName || '').toLowerCase().includes(kw)) return false;
+    return true;
+  });
+}
+function tapCard(id) {
+  const acc = proto.accounts.find((a) => a.id === id);
+  if (!acc) return;
+  if (proto.hideCodes && !proto.revealedIds[id]) {
+    proto.revealedIds[id] = true;
+    PreviewShell.rerender();
+    setTimeout(() => { delete proto.revealedIds[id]; PreviewShell.rerender(); }, 10000);
+    return;
+  }
+  proto.copiedId = id;
+  showToast('已复制 ' + acc.issuer + ' 验证码');
+  setTimeout(() => { if (proto.copiedId === id) { proto.copiedId = ''; PreviewShell.rerender(); } }, 1500);
+}
+function stepHotp(e, id) {
+  e.stopPropagation();
+  const acc = proto.accounts.find((a) => a.id === id);
+  if (!acc) return;
+  acc.code = String(Math.floor(100000 + Math.random() * 900000));
+  acc.counter = (acc.counter || 0) + 1;
+  showToast('已生成下一码（计数 #' + acc.counter + '）');
+}
+function openEdit(id = '') {
+  proto.sheet = '';
+  proto.contextMenuId = '';
+  proto.editingId = id;
+  proto.secretRevealed = false;
+  proto.editAdvanced = false;
+  if (id) {
+    const acc = proto.accounts.find((a) => a.id === id);
+    if (acc) {
+      proto.editIssuer = acc.issuer;
+      proto.editAccount = acc.accountName;
+      proto.editGroup = acc.groupName || '';
+      proto.editIconKey = acc.iconKey || 'auto';
+      proto.editType = acc.type;
+      proto.editDigits = acc.digits;
+      proto.editPeriod = acc.period;
+    }
+  } else {
+    proto.editIssuer = '';
+    proto.editAccount = '';
+    proto.editSecret = '';
+    proto.editGroup = proto.groups[0] || '';
+    proto.editIconKey = 'auto';
+    proto.editType = 'TOTP';
+    proto.editDigits = 6;
+    proto.editPeriod = 30;
+  }
+  proto.route = 'edit';
+  PreviewShell.rerender();
+}
+function saveEdit() {
+  if (!proto.editIssuer.trim() && !proto.editAccount.trim()) return showToast('请至少填写服务名称或账号名称');
+  if (proto.editingId) {
+    const acc = proto.accounts.find((a) => a.id === proto.editingId);
+    if (acc) {
+      acc.issuer = proto.editIssuer.trim() || '未命名服务';
+      acc.accountName = proto.editAccount.trim();
+      acc.groupName = proto.editGroup;
+      acc.iconKey = proto.editIconKey === 'auto' ? acc.iconKey : proto.editIconKey;
+      acc.type = proto.editType;
+      acc.digits = proto.editType === 'STEAM' ? 5 : proto.editDigits;
+    }
+    showToast('已保存修改');
+  } else {
+    proto.accounts.unshift({
+      id: 'u' + Date.now(), type: proto.editType,
+      issuer: proto.editIssuer.trim() || '新服务', accountName: proto.editAccount.trim() || 'user@example.com',
+      digits: proto.editType === 'STEAM' ? 5 : proto.editDigits, period: proto.editPeriod, groupName: proto.editGroup,
+      iconKey: proto.editIconKey === 'auto' ? '' : proto.editIconKey,
+      badge: (proto.editIssuer.trim() || '新')[0].toUpperCase(), accent: '#0A59F7',
+      isPinned: false, code: proto.editType === 'STEAM' ? 'P7X4K' : proto.editDigits === 8 ? '54128930' : '318942', nextCode: '729104'
+    });
+    proto.emptyOverride = false;
+    showToast('已添加账号');
+  }
+  proto.route = 'home';
+  PreviewShell.rerender();
+}
+function moveTrash(id) {
+  const idx = proto.accounts.findIndex((a) => a.id === id);
+  if (idx < 0) return;
+  const [removed] = proto.accounts.splice(idx, 1);
+  proto.trash.unshift({ id: removed.id, issuer: removed.issuer, accountName: removed.accountName, iconKey: removed.iconKey, daysLeft: 30, _orig: removed });
+  proto.contextMenuId = '';
+  proto.swipeDemoId = '';
+  proto.undoLabel = removed.issuer;
+  PreviewShell.rerender();
+}
+function undoTrash() {
+  if (proto.trash.length > 0 && proto.trash[0]._orig) proto.accounts.unshift(proto.trash.shift()._orig);
+  proto.undoLabel = '';
+  showToast('已撤销删除');
+}
+function addGroup() {
+  const name = proto.newGroupDraft.trim();
+  if (!name) return showToast('请输入分组名称');
+  if (proto.groups.includes(name)) return showToast('该分组已存在');
+  proto.groups.push(name);
+  proto.newGroupDraft = '';
+  showToast('已新建「' + name + '」');
+}
+function confirmRename() {
+  const next = proto.renameDraft.trim();
+  if (!next) return showToast('分组名不能为空');
+  const idx = proto.groups.indexOf(proto.renamingGroup);
+  if (idx >= 0) {
+    proto.accounts.forEach((a) => { if (a.groupName === proto.renamingGroup) a.groupName = next; });
+    if (proto.selectedGroup === proto.renamingGroup) proto.selectedGroup = next;
+    proto.groups[idx] = next;
+  }
+  proto.renamingGroup = '';
+  proto.renameDraft = '';
+  showToast('已改名为「' + next + '」');
+}
+function deleteGroup(g) {
+  const idx = proto.groups.indexOf(g);
+  if (idx < 0) return;
+  proto.groups.splice(idx, 1);
+  const fallback = proto.groups[0] || '';
+  proto.accounts.forEach((a) => { if (a.groupName === g) a.groupName = fallback; });
+  if (proto.selectedGroup === g) proto.selectedGroup = '全部';
+  proto.deleteConfirmGroup = '';
+  showToast('已删除「' + g + '」');
+}
+
+function renderSheet() {
+  if (!proto.sheet) return '';
+  if (proto.sheet === 'add') {
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box">' +
+      sheetHeader('添加账号', '', 'proto.sheet=\'\';PreviewShell.rerender()') +
+      '<div style="background:var(--subtle);border-radius:16px;overflow:hidden">' +
+        listRow('scan', '扫描二维码', '支持标准码与 Google 迁移码', ic('right', 'chev'), { onClick: 'proto.sheet=\'\';proto.route=\'import\';proto.importStage=\'single\';PreviewShell.rerender()' }) +
+        '<div class="row-div"></div>' +
+        listRow('photo', '从相册识别二维码', '', ic('right', 'chev'), { onClick: 'proto.sheet=\'\';proto.route=\'import\';proto.importStage=\'batch\';PreviewShell.rerender()' }) +
+        '<div class="row-div"></div>' +
+        listRow('keyboard', '手动输入密钥', '', ic('right', 'chev'), { onClick: 'openEdit()' }) +
+        '<div class="row-div"></div>' +
+        listRow('import', '导入备份', '从文件、文本或其他验证器导入', ic('right', 'chev'), { onClick: 'proto.sheet=\'\';proto.route=\'import\';proto.importStage=\'source\';PreviewShell.rerender()' }) +
+      '</div></div></div>';
+  }
+  if (proto.sheet === 'group') {
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box page-bg" style="max-height:78%">' +
+      sheetHeader('分组管理', proto.groups.length + ' 个分组', 'proto.sheet=\'\';PreviewShell.rerender()') +
+      '<div style="display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;background:var(--card-bg);border-radius:21px">' +
+        '<input style="flex:1;border:0;outline:0;background:transparent;font-size:14px;height:36px" placeholder="新建分组名称" value="' + escapeHtml(proto.newGroupDraft) + '" oninput="proto.newGroupDraft=this.value" onkeydown="if(event.key===\'Enter\')addGroup()"/>' +
+        '<button type="button" onclick="addGroup()" style="height:34px;padding:0 16px;border-radius:17px;border:0;background:var(--primary);color:var(--on-primary);font-size:13px;font-weight:600">新建</button>' +
+      '</div>' +
+      '<div class="card">' +
+        proto.groups.map((g, i) => {
+          const cnt = proto.accounts.filter((a) => a.groupName === g).length;
+          const isRen = proto.renamingGroup === g;
+          const isDel = proto.deleteConfirmGroup === g;
+          return (i > 0 ? '<div class="row-div"></div>' : '') +
+            '<div style="padding:10px 10px 10px 14px;display:flex;flex-direction:column;gap:8px">' +
+              (isRen
+                ? '<div style="display:flex;align-items:center;gap:8px"><span style="color:var(--primary)">' + ic('folder') + '</span>' +
+                  '<input style="flex:1;height:36px;border-radius:10px;border:0;background:var(--subtle);padding:0 10px;font-size:14px" value="' + escapeHtml(proto.renameDraft) + '" oninput="proto.renameDraft=this.value" onkeydown="if(event.key===\'Enter\')confirmRename()"/>' +
+                  '<button type="button" onclick="confirmRename()" style="width:32px;height:32px;border-radius:16px;border:0;background:var(--primary);color:var(--on-primary);display:grid;place-items:center">' + ic('check') + '</button>' +
+                  '<button type="button" onclick="proto.renamingGroup=\'\';PreviewShell.rerender()" style="width:32px;height:32px;border:0;background:transparent;color:var(--text-secondary);display:grid;place-items:center">' + ic('x') + '</button></div>'
+                : '<div style="display:flex;align-items:center;gap:12px">' + ic('folder') +
+                  '<div class="row-copy"><div class="row-title">' + escapeHtml(g) + '</div><div class="row-sub">' + cnt + ' 个账号</div></div>' +
+                  '<button type="button" onclick="proto.renamingGroup=\'' + escapeHtml(g) + '\';proto.renameDraft=\'' + escapeHtml(g) + '\';proto.deleteConfirmGroup=\'\';PreviewShell.rerender()" style="border:0;background:transparent;color:var(--text-secondary);padding:6px">' + ic('edit') + '</button>' +
+                  '<button type="button" onclick="if(' + cnt + '>0){proto.deleteConfirmGroup=proto.deleteConfirmGroup===\'' + escapeHtml(g) + '\'?\'\':\'' + escapeHtml(g) + '\';proto.renamingGroup=\'\';PreviewShell.rerender()}else{deleteGroup(\'' + escapeHtml(g) + '\')}" style="border:0;background:transparent;color:var(--danger);padding:6px">' + ic('trash') + '</button></div>'
+              ) +
+              (isDel ? '<div style="display:flex;align-items:center;gap:8px;padding:8px 8px 8px 10px;border-radius:12px;background:var(--danger-soft)"><span style="flex:1;font-size:11.5px;color:var(--danger)">删除后 ' + cnt + ' 个账号移至其他分组</span><button type="button" onclick="deleteGroup(\'' + escapeHtml(g) + '\')" style="border:0;padding:5px 10px;border-radius:9px;background:var(--danger);color:var(--on-danger);font-size:12px;font-weight:600">删除</button><button type="button" onclick="proto.deleteConfirmGroup=\'\';PreviewShell.rerender()" style="border:0;padding:5px 9px;border-radius:9px;background:var(--subtle);color:var(--text-secondary);font-size:12px">取消</button></div>' : '') +
+            '</div>';
+        }).join('') +
+      '</div></div></div>';
+  }
+  if (proto.sheet === 'iconPicker') {
+    const kw = proto.iconSearch.trim().toLowerCase();
+    const list = window.BRAND_CATALOG.filter((b) => !kw || b.label.toLowerCase().includes(kw) || b.key.includes(kw));
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box" style="max-height:86%">' +
+      sheetHeader('选择账号图标', '44 个内置图标', 'proto.sheet=\'\';PreviewShell.rerender()') +
+      '<div style="display:flex;gap:8px;align-items:center">' +
+        '<div class="search-pill" style="flex:1;background:var(--subtle);height:44px">' + ic('search') + '<input placeholder="搜索品牌" value="' + escapeHtml(proto.iconSearch) + '" oninput="proto.iconSearch=this.value;PreviewShell.rerender()"/></div>' +
+        '<button type="button" class="btn-soft" style="height:44px;border-radius:16px" onclick="proto.editIconKey=\'auto\';proto.sheet=\'\';PreviewShell.rerender()">恢复自动</button>' +
+      '</div>' +
+      '<div class="icon-grid-4">' +
+        list.map((b) =>
+          '<div class="grid-icon-cell' + (proto.editIconKey === b.key ? ' active' : '') + '" onclick="proto.editIconKey=\'' + b.key + '\';if(!proto.editIssuer)proto.editIssuer=\'' + b.label + '\';proto.sheet=\'\';PreviewShell.rerender()">' +
+            '<div class="q-icon-ring' + (proto.editIconKey === b.key ? ' active' : '') + '" style="width:50px;height:50px;border-radius:14px">' + brandSvg(b.key, 'lg') + '</div>' +
+            '<span class="q-icon-label' + (proto.editIconKey === b.key ? ' active' : '') + '" style="max-width:64px">' + b.label + '</span>' +
+          '</div>'
+        ).join('') +
+      '</div></div></div>';
+  }
+  if (proto.sheet === 'appLock') {
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box">' +
+      sheetHeader('应用锁', '', 'proto.sheet=\'\';PreviewShell.rerender()') +
+      '<div style="display:flex;align-items:center;gap:12px"><div class="row-copy"><div class="row-title">开启应用锁</div><div class="row-sub">使用锁屏密码、人脸或指纹验证身份</div></div>' + switchUi(proto.appLockOn, 'proto.appLockOn=!proto.appLockOn;showToast(proto.appLockOn?\'已开启应用锁\':\'已关闭应用锁\')') + '</div>' +
+      '<div class="row-div full"></div>' +
+      '<div style="display:flex;flex-direction:column;gap:10px;opacity:' + (proto.appLockOn ? 1 : 0.5) + '">' +
+        '<div><div class="row-title">切后台自动锁定</div><div class="row-sub">应用退到后台超过设定时长后需要重新解锁</div></div>' +
+        '<div class="seg-row">' + [0, 30, 60, 300].map((s) => '<button type="button" class="seg-opt' + (proto.lockTimeout === s ? ' active' : '') + '" onclick="proto.lockTimeout=' + s + ';PreviewShell.rerender()">' + (s === 0 ? '立即' : s < 60 ? s + ' 秒' : (s / 60) + ' 分钟') + '</button>').join('') + '</div>' +
+      '</div></div></div>';
+  }
+  if (proto.sheet === 'clipboard') {
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box">' +
+      sheetHeader('验证码与剪贴板', '', 'proto.sheet=\'\';PreviewShell.rerender()') +
+      '<div style="display:flex;align-items:center;gap:12px"><div class="row-copy"><div class="row-title">默认隐藏验证码</div><div class="row-sub">以掩码隐藏数字，轻触卡片后临时显示 10 秒</div></div>' + switchUi(proto.hideCodes, 'proto.hideCodes=!proto.hideCodes;proto.revealedIds={};PreviewShell.rerender()') + '</div>' +
+      '<div class="row-div full"></div>' +
+      '<div style="display:flex;align-items:center;gap:12px"><div class="row-copy"><div class="row-title">自动清理剪贴板（30 秒）</div><div class="row-sub">仅在剪贴板仍是本应用写入的验证码时清理</div></div>' + switchUi(proto.autoClearClip, 'proto.autoClearClip=!proto.autoClearClip;PreviewShell.rerender()') + '</div>' +
+    '</div></div>';
+  }
+  if (proto.sheet === 'about') {
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box" style="align-items:center;text-align:center">' +
+      '<div style="width:100%;text-align:left">' + sheetHeader('关于', '', 'proto.sheet=\'\';PreviewShell.rerender()') + '</div>' +
+      '<div style="width:64px;height:64px;border-radius:16px;overflow:hidden">' + appIconSvg(64) + '</div>' +
+      '<strong style="font-size:18px">玄匣2FA</strong><span style="font-size:12px;color:var(--text-secondary)">版本 1.1.0</span>' +
+      '<p style="margin:0;font-size:13px;color:var(--text-secondary);line-height:1.6;padding:0 12px">纯本地两步验证器，无网络权限，所有密钥仅保存在本机。</p>' +
+    '</div></div>';
+  }
+  if (proto.sheet === 'wipe') {
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box">' +
+      sheetHeader('清空本地数据', '', 'proto.sheet=\'\';PreviewShell.rerender()') +
+      '<div class="danger-box">清空后将永久删除全部账号、回收站记录、分组及本地设置，操作无法撤销。</div>' +
+      '<button type="button" class="btn-danger" onclick="proto.sheet=\'\';proto.emptyOverride=true;proto.route=\'home\';showToast(\'演示：已切换为空库状态\')">确认清空</button>' +
+      '<button type="button" class="btn-subtle" style="border-radius:22px" onclick="proto.sheet=\'\';PreviewShell.rerender()">取消</button>' +
+    '</div></div>';
+  }
+  if (proto.sheet === 'exportConfirm') {
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box">' +
+      sheetHeader(proto.exportFormat === 'google_qr' ? '确认导出迁移码' : '确认导出明文数据', '', 'proto.sheet=\'\';PreviewShell.rerender()') +
+      '<div class="warn-box">导出内容包含账号密钥，请勿分享给他人。</div>' +
+      '<div style="font-size:13px;color:var(--text-secondary)">所选格式可导出 ' + Math.max(0, proto.accounts.length - 1) + ' 个账号，另有 1 个 Steam 账号不兼容将跳过。</div>' +
+      '<button type="button" class="btn-primary rect" onclick="if(proto.exportFormat===\'google_qr\'){proto.sheet=\'googleQr\';proto.googleQrPage=0;PreviewShell.rerender()}else{proto.sheet=\'\';showToast(\'验证通过，已导出\')}">' + (proto.sensitiveAuth ? '验证身份并继续' : '继续') + '</button>' +
+      '<button type="button" class="btn-subtle" onclick="proto.sheet=\'\';PreviewShell.rerender()">取消</button>' +
+    '</div></div>';
+  }
+  if (proto.sheet === 'googleQr') {
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box" style="align-items:center">' +
+      '<div style="width:100%">' + sheetHeader('Google 迁移码', (proto.googleQrPage + 1) + ' / 2', 'proto.sheet=\'\';PreviewShell.rerender()') + '</div>' +
+      qrMockSvg() +
+      '<div style="display:flex;gap:14px">' +
+        '<button type="button" class="btn-subtle" style="width:auto;padding:0 22px;opacity:' + (proto.googleQrPage === 0 ? 0.45 : 1) + '" onclick="if(proto.googleQrPage>0){proto.googleQrPage--;PreviewShell.rerender()}">上一张</button>' +
+        '<button type="button" class="btn-subtle" style="width:auto;padding:0 22px;opacity:' + (proto.googleQrPage === 1 ? 0.45 : 1) + '" onclick="if(proto.googleQrPage<1){proto.googleQrPage++;PreviewShell.rerender()}">下一张</button>' +
+      '</div>' +
+      '<div style="font-size:12px;color:var(--warning)">离开、锁屏或切后台时将自动清除此二维码。</div>' +
+      '<button type="button" class="btn-subtle" onclick="proto.sheet=\'\';PreviewShell.rerender()">完成并清除</button>' +
+    '</div></div>';
+  }
+  if (proto.sheet === 'conflict') {
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box">' +
+      sheetHeader('相同密钥但资料有差异', '', 'proto.sheet=\'\';PreviewShell.rerender()') +
+      '<div class="info-box"><div style="color:var(--text-primary)">导入项：阿里云（生产）/ ops@company.cn</div><div style="margin-top:4px">现有项：阿里云 / ops@company.cn</div></div>' +
+      '<button type="button" class="btn-primary rect" style="height:44px;font-size:14px" onclick="proto.sheet=\'\';showToast(\'已选择：更新资料\')">更新资料（保留原密钥与 HOTP 计数）</button>' +
+      '<button type="button" class="btn-subtle" onclick="proto.sheet=\'\';showToast(\'已选择：同时保留\')">同时保留两个账号</button>' +
+      '<button type="button" class="btn-ghost-primary" style="color:var(--text-secondary)" onclick="proto.sheet=\'\';PreviewShell.rerender()">跳过（保留现有账号）</button>' +
+    '</div></div>';
+  }
+  return '';
+}
+
+function syncTopControls() {
+  const host = document.getElementById('sub-controls');
+  if (!host) return;
+  const nav = [
+    ['home', '首页'], ['edit', '手动添加'], ['edit-existing', '编辑账号'],
+    ['import', '导入备份'], ['settings', '设置'], ['backup', '备份迁移'], ['recycle', '回收站']
+  ];
+  const states = [
+    ['空库', proto.emptyOverride, 'proto.emptyOverride=!proto.emptyOverride;proto.route=\'home\';PreviewShell.rerender()'],
+    ['隐藏码', proto.hideCodes, 'proto.hideCodes=!proto.hideCodes;proto.revealedIds={};PreviewShell.rerender()'],
+    ['最后5秒', proto.forceUrgent, 'proto.forceUrgent=!proto.forceUrgent;PreviewShell.rerender()'],
+    ['应用锁', proto.locked, 'proto.locked=!proto.locked;PreviewShell.rerender()'],
+    ['左滑', !!proto.swipeDemoId, 'proto.route=\'home\';proto.swipeDemoId=proto.swipeDemoId?\'\':(proto.accounts[0]?.id||\'\');PreviewShell.rerender()'],
+    ['长按菜单', !!proto.contextMenuId, 'proto.route=\'home\';proto.contextMenuId=proto.contextMenuId?\'\':(proto.accounts[1]?.id||proto.accounts[0]?.id||\'\');PreviewShell.rerender()']
+  ];
+  host.innerHTML =
+    '<span class="sub-label">跳转：</span>' +
+    nav.map(([k, label]) => {
+      const active = (k === 'edit-existing' ? (proto.route === 'edit' && proto.editingId) : (k === 'edit' ? (proto.route === 'edit' && !proto.editingId) : proto.route === k));
+      const fn = k === 'edit-existing' ? 'openEdit(proto.accounts[0]?.id||\'1\')' : k === 'edit' ? 'openEdit()' : 'proto.route=\'' + k + '\';proto.sheet=\'\';PreviewShell.rerender()';
+      return '<button type="button" class="sub-pill' + (active ? ' active' : '') + '" onclick="' + fn + '">' + label + '</button>';
+    }).join('') +
+    '<span class="sub-sep"></span><span class="sub-label">状态：</span>' +
+    states.map(([label, on, fn]) => '<button type="button" class="sub-pill' + (on ? ' active' : '') + '" onclick="' + fn + '">' + label + '</button>').join('');
+}
+
+PreviewShell.mount({
+  pageId: 'prototype',
+  sourceFile: '可点击真机交互模拟器 · 实时倒计时',
+  customRow2Html: '',
+  render(canvas, isDark) {
+    syncTopControls();
+    const rem = proto.forceUrgent ? 4 : proto.remSec;
+    let body = '';
+    let extraOverlay = '';
+
+    if (proto.route === 'home') {
+      const hasAccounts = !proto.emptyOverride && proto.accounts.length > 0;
+      const filtered = filteredAccounts();
+      if (!hasAccounts) {
+        body = '<div class="top-bar"><div class="title-home">2FA</div><button type="button" class="circle-btn" onclick="proto.route=\'settings\';PreviewShell.rerender()">' + ic('gear') + '</button></div>' +
+          '<div class="center-state"><div class="app-ico-lg">' + appIconSvg(76) + '</div><h3>还没有验证码</h3><p>扫描二维码、手动输入密钥，或导入其他验证器备份</p>' +
+          '<button type="button" class="btn-primary compact" style="margin-top:8px" onclick="proto.sheet=\'add\';PreviewShell.rerender()">' + ic('plus') + '添加账号</button></div>';
+      } else {
+        body =
+          '<div class="floating-header' + (proto.frosted ? ' frosted' : '') + '">' +
+            '<div class="top-bar"><div class="title-home">2FA</div><button type="button" class="circle-btn" onclick="proto.route=\'settings\';PreviewShell.rerender()" aria-label="设置">' + ic('gear') + '</button></div>' +
+            '<div class="header-controls">' +
+              '<div class="search-pill">' + ic('search') + '<input placeholder="搜索服务或账号" value="' + escapeHtml(proto.search) + '" oninput="proto.search=this.value;PreviewShell.rerender()"/>' +
+                (proto.search ? '<button type="button" class="clear-mini" onclick="proto.search=\'\';PreviewShell.rerender()">' + ic('x') + '</button>' : '') +
+              '</div>' +
+              '<div class="chips-strip">' +
+                ['全部', ...proto.groups].map((g) => '<button type="button" class="g-chip' + (proto.selectedGroup === g ? ' active' : '') + '" onclick="proto.selectedGroup=\'' + escapeHtml(g) + '\';proto.frosted=false;PreviewShell.rerender()">' + escapeHtml(g) + '</button>').join('') +
+                '<button type="button" class="g-chip manage" onclick="proto.sheet=\'group\';PreviewShell.rerender()">' + ic('plus') + '管理分组</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          (filtered.length === 0
+            ? '<div class="center-state"><span style="color:var(--text-tertiary)">' + ic('search') + '</span><h3 style="font-size:16px">没有匹配的账号</h3><p>试试其他关键词，或切换分组</p><button type="button" class="btn-soft" style="border-radius:18px;padding:8px 18px" onclick="proto.search=\'\';proto.selectedGroup=\'全部\';PreviewShell.rerender()">查看全部</button></div>'
+            : '<div class="scroll-area" onscroll="const f=this.scrollTop>12;if(f!==proto.frosted){proto.frosted=f;this.previousElementSibling.classList.toggle(\'frosted\',f)}" style="padding-bottom:94px"><div class="otp-stack">' +
+                filtered.map((acc) => {
+                  const cardHtml = renderOtpCard(acc, {
+                    rem, hidden: proto.hideCodes && !proto.revealedIds[acc.id], revealed: proto.hideCodes && !!proto.revealedIds[acc.id],
+                    copied: proto.copiedId === acc.id, cardClick: 'tapCard(\'' + acc.id + '\')', hotpClick: 'stepHotp(event,\'' + acc.id + '\')'
+                  });
+                  if (proto.swipeDemoId === acc.id) {
+                    return '<div class="swipe-row">' + cardHtml + '<div class="swipe-actions">' +
+                      '<button type="button" class="swipe-act" style="background:var(--primary)" onclick="const a=proto.accounts.find(x=>x.id===\'' + acc.id + '\');if(a)a.isPinned=!a.isPinned;proto.swipeDemoId=\'\';PreviewShell.rerender()">' + ic('pin') + '</button>' +
+                      '<button type="button" class="swipe-act" style="background:#64748B" onclick="openEdit(\'' + acc.id + '\')">' + ic('edit') + '</button>' +
+                      '<button type="button" class="swipe-act" style="background:var(--danger)" onclick="moveTrash(\'' + acc.id + '\')">' + ic('trash') + '</button>' +
+                    '</div></div>';
+                  }
+                  return cardHtml;
+                }).join('') +
+              '</div></div>'
+          ) +
+          (proto.undoLabel ? '<div class="undo-bar"><span>已移入回收站：' + escapeHtml(proto.undoLabel) + '</span><button type="button" onclick="undoTrash()">撤销</button></div>' : '') +
+          '<button type="button" class="fab" onclick="proto.sheet=\'add\';PreviewShell.rerender()" aria-label="添加账号">' + ic('plus') + '</button>';
+      }
+      if (proto.contextMenuId) {
+        const target = proto.accounts.find((a) => a.id === proto.contextMenuId);
+        if (target) {
+          extraOverlay += '<div class="ctx-backdrop" onclick="if(event.target===this){proto.contextMenuId=\'\';PreviewShell.rerender()}">' +
+            renderOtpCard(target, { rem }) +
+            '<div class="ctx-menu">' +
+              '<div class="ctx-item" style="cursor:pointer" onclick="const a=proto.accounts.find(x=>x.id===\'' + target.id + '\');if(a)a.isPinned=!a.isPinned;proto.contextMenuId=\'\';PreviewShell.rerender()">' + ic('pin') + '<span>' + (target.isPinned ? '取消置顶' : '置顶到顶部') + '</span></div>' +
+              '<div class="ctx-item" style="cursor:pointer" onclick="openEdit(\'' + target.id + '\')">' + ic('edit') + '<span>编辑账号</span></div>' +
+              '<div class="ctx-sep"></div>' +
+              '<div class="ctx-item danger" style="cursor:pointer" onclick="moveTrash(\'' + target.id + '\')">' + ic('trash') + '<span>移入回收站</span></div>' +
+            '</div></div>';
+        }
+      }
+    } else if (proto.route === 'edit') {
+      const quick = window.BRAND_CATALOG.slice(0, 10);
+      const curIcon = proto.editIconKey === 'auto' ? '' : proto.editIconKey;
+      const selLabel = proto.editIconKey === 'auto' ? '自动匹配' : (window.BRAND_CATALOG.find((b) => b.key === proto.editIconKey)?.label || '自定义');
+      body = subHeader(proto.editingId ? '编辑账号' : '手动添加', 'proto.route=\'home\';PreviewShell.rerender()') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:12px">' +
+          '<div class="card-pad" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">' +
+            '<div style="display:flex;align-items:center;gap:12px">' +
+              (curIcon ? brandSvg(curIcon, 'md') : '<span class="brand-icon md" style="background:var(--subtle);color:var(--text-secondary)">' + ic('key') + '</span>') +
+              '<span style="flex:1;font-size:15px;font-weight:600">' + escapeHtml(selLabel) + '</span>' +
+              '<button type="button" onclick="proto.iconSearch=\'\';proto.sheet=\'iconPicker\';PreviewShell.rerender()" style="border:0;background:transparent;display:inline-flex;align-items:center;gap:2px;font-size:13px;color:var(--text-secondary)">全部图标' + ic('right', 'chev') + '</button>' +
+            '</div>' +
+            '<div class="quick-icons">' +
+              '<div class="q-icon-item" onclick="proto.editIconKey=\'auto\';PreviewShell.rerender()"><div class="q-icon-ring' + (proto.editIconKey === 'auto' ? ' active' : '') + '"><div class="q-icon-inner auto">自动</div></div><span class="q-icon-label' + (proto.editIconKey === 'auto' ? ' active' : '') + '">默认</span></div>' +
+              quick.map((b) => '<div class="q-icon-item" onclick="proto.editIconKey=\'' + b.key + '\';if(!proto.editIssuer)proto.editIssuer=\'' + b.label + '\';PreviewShell.rerender()"><div class="q-icon-ring' + (proto.editIconKey === b.key ? ' active' : '') + '"><div class="q-icon-inner"><svg viewBox="0 0 48 48" width="38" height="38"><use href="#brand-' + b.key + '"/></svg></div></div><span class="q-icon-label' + (proto.editIconKey === b.key ? ' active' : '') + '">' + b.label + '</span></div>').join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="card-pad" style="display:flex;flex-direction:column;gap:12px">' +
+            '<div class="field-grp"><span class="field-label">服务名称</span><div class="field-input"><input placeholder="如 GitHub、阿里云" value="' + escapeHtml(proto.editIssuer) + '" oninput="proto.editIssuer=this.value"/></div></div>' +
+            '<div class="field-grp"><span class="field-label">账号名称</span><div class="field-input"><input placeholder="用户名或邮箱" value="' + escapeHtml(proto.editAccount) + '" oninput="proto.editAccount=this.value"/></div></div>' +
+            '<div class="field-grp"><div class="field-head"><span class="field-label">密钥</span>' +
+              (proto.editingId ? '<span style="font-size:12px;color:var(--primary);font-weight:600">更换密钥</span>' : '<button type="button" class="paste-capsule" onclick="proto.editSecret=\'JBSWY3DPEHPK3PXP\';showToast(\'已从剪贴板粘贴示例密钥\')">粘贴</button>') +
+            '</div>' +
+              (proto.editingId
+                ? '<div class="field-input" style="padding-right:8px"><span>' + (proto.secretRevealed ? 'JBSWY3DPEHPK3PXP' : '•••• •••• •••• ••••') + '</span><button type="button" class="btn-soft" onclick="proto.secretRevealed=!proto.secretRevealed;PreviewShell.rerender()">' + (proto.secretRevealed ? '隐藏' : '查看密钥') + '</button></div>'
+                : '<div class="field-input"><input placeholder="输入或粘贴密钥" value="' + escapeHtml(proto.editSecret) + '" oninput="proto.editSecret=this.value"/></div>') +
+            '</div>' +
+            '<div class="field-grp"><span class="field-label">所属分组</span><div class="chips-strip">' +
+              ['', ...proto.groups].map((g) => '<button type="button" class="g-chip' + (proto.editGroup === g ? ' active' : '') + '" style="' + (proto.editGroup === g ? '' : 'background:var(--subtle)') + '" onclick="proto.editGroup=\'' + escapeHtml(g) + '\';PreviewShell.rerender()">' + (g || '未分组') + '</button>').join('') +
+            '</div></div>' +
+          '</div>' +
+          '<div class="card-pad" style="display:flex;flex-direction:column;gap:11px">' +
+            '<div style="display:flex;align-items:center;gap:12px;cursor:pointer" onclick="proto.editAdvanced=!proto.editAdvanced;PreviewShell.rerender()">' + ic('gear') +
+              '<div class="row-copy"><div class="row-title">高级选项</div><div class="row-sub">' + proto.editType + ' · ' + (proto.editType === 'STEAM' ? 5 : proto.editDigits) + ' 位 · ' + proto.editPeriod + ' 秒 · ' + proto.editAlg + '</div></div>' +
+              ic(proto.editAdvanced ? 'down' : 'right', 'chev') +
+            '</div>' +
+            (proto.editAdvanced ? '<div class="row-div full"></div>' +
+              '<div class="field-grp"><span class="field-label">令牌类型</span><div class="seg-row">' + ['TOTP', 'HOTP', 'STEAM'].map((t) => '<button type="button" class="seg-opt' + (proto.editType === t ? ' active' : '') + '" onclick="proto.editType=\'' + t + '\';PreviewShell.rerender()">' + t + '</button>').join('') + '</div></div>' +
+              (proto.editType !== 'STEAM'
+                ? '<div class="field-grp"><span class="field-label">哈希算法</span><div class="seg-row">' + ['SHA1', 'SHA256', 'SHA512'].map((a) => '<button type="button" class="seg-opt' + (proto.editAlg === a ? ' active' : '') + '" onclick="proto.editAlg=\'' + a + '\';PreviewShell.rerender()">' + a + '</button>').join('') + '</div></div>' +
+                  '<div class="field-grp"><span class="field-label">验证码位数</span><div class="seg-row">' + [6, 8].map((d) => '<button type="button" class="seg-opt' + (proto.editDigits === d ? ' active' : '') + '" onclick="proto.editDigits=' + d + ';PreviewShell.rerender()">' + d + ' 位</button>').join('') + '</div></div>'
+                : '')
+            : '') +
+          '</div>' +
+          (proto.editingId ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
+            '<button type="button" class="card" style="border:0;height:44px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--primary);font-size:14px;font-weight:600" onclick="proto.exportFormat=\'google_qr\';proto.sheet=\'exportConfirm\';PreviewShell.rerender()">' + ic('qr') + '展示二维码</button>' +
+            '<button type="button" class="card" style="border:0;height:44px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--primary);font-size:14px;font-weight:600" onclick="proto.exportFormat=\'uri\';proto.sheet=\'exportConfirm\';PreviewShell.rerender()">' + ic('copy') + '复制链接</button>' +
+          '</div>' : '') +
+        '</div></div>' +
+        '<div class="sticky-footer"><button type="button" class="btn-primary" onclick="saveEdit()">' + (proto.editingId ? '保存修改' : '添加账号') + '</button></div>';
+    } else if (proto.route === 'settings') {
+      body = subHeader('设置', 'proto.route=\'home\';PreviewShell.rerender()') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:16px">' +
+          '<div><span class="sec-label">账号与数据</span><div class="card">' +
+            listRow('doc', '备份与迁移', '备份、恢复和转移账号', ic('right', 'chev'), { onClick: 'proto.route=\'backup\';proto.backupSub=\'hub\';PreviewShell.rerender()' }) +
+            '<div class="row-div"></div>' +
+            listRow('folder', '分组管理', '新建、重命名或删除账号分组', ic('right', 'chev'), { value: String(proto.groups.length), onClick: 'proto.sheet=\'group\';PreviewShell.rerender()' }) +
+            '<div class="row-div"></div>' +
+            listRow('trash', '回收站', '已删除账号保留 30 天', ic('right', 'chev'), { value: proto.trash.length ? String(proto.trash.length) : '', onClick: 'proto.route=\'recycle\';PreviewShell.rerender()' }) +
+          '</div></div>' +
+          '<div><span class="sec-label">隐私与安全</span><div class="card">' +
+            listRow('lock', '应用锁', '使用设备的解锁方式验证身份', ic('right', 'chev'), { value: proto.appLockOn ? (proto.lockTimeout === 0 ? '立即' : proto.lockTimeout < 60 ? proto.lockTimeout + ' 秒' : (proto.lockTimeout / 60) + ' 分钟') : '未开启', onClick: 'proto.sheet=\'appLock\';PreviewShell.rerender()' }) +
+            '<div class="row-div"></div>' +
+            listRow('shield', '敏感操作验证', '查看密钥、二维码或明文导出前验证', switchUi(proto.sensitiveAuth, 'proto.sensitiveAuth=!proto.sensitiveAuth;PreviewShell.rerender()')) +
+            '<div class="row-div"></div>' +
+            listRow('eye', '验证码与剪贴板', '隐藏验证码、清理剪贴板', ic('right', 'chev'), { onClick: 'proto.sheet=\'clipboard\';PreviewShell.rerender()' }) +
+            '<div class="row-div"></div>' +
+            listRow('eye-off', '屏幕保护', '开启后禁止截图和录屏', switchUi(proto.privacyScreen, 'proto.privacyScreen=!proto.privacyScreen;PreviewShell.rerender()')) +
+          '</div></div>' +
+          '<div><span class="sec-label">数据重置</span><div class="card">' +
+            listRow('trash', '清空本地数据', '永久删除全部账号、回收站与分组', ic('right', 'chev'), { danger: true, onClick: 'proto.sheet=\'wipe\';PreviewShell.rerender()' }) +
+          '</div></div>' +
+          '<div><span class="sec-label">关于</span><div class="card">' +
+            listRow('info', '关于玄匣2FA', '版本 1.1.0', ic('right', 'chev'), { onClick: 'proto.sheet=\'about\';PreviewShell.rerender()' }) +
+          '</div></div>' +
+        '</div></div>';
+    } else if (proto.route === 'backup') {
+      if (proto.backupSub === 'hub') {
+        body = subHeader('备份与迁移', 'proto.route=\'settings\';PreviewShell.rerender()') +
+          '<div class="scroll-area"><div class="card">' +
+            listRow('lock', '创建备份', '本应用备份与恢复，支持加密或明文', ic('right', 'chev'), { onClick: 'proto.backupSub=\'create\';PreviewShell.rerender()' }) +
+            '<div class="row-div"></div>' +
+            listRow('import', '导入备份', '从本应用、Google、Aegis 等恢复或迁入', ic('right', 'chev'), { onClick: 'proto.route=\'import\';proto.importStage=\'source\';PreviewShell.rerender()' }) +
+            '<div class="row-div"></div>' +
+            listRow('qr', '导出到其他验证器', '跨软件迁移：Google 码、明文链接与 Aegis', ic('right', 'chev'), { onClick: 'proto.backupSub=\'export\';PreviewShell.rerender()' }) +
+          '</div></div>';
+      } else if (proto.backupSub === 'create') {
+        body = subHeader('创建备份', 'proto.backupSub=\'hub\';PreviewShell.rerender()') +
+          '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:10px">' +
+            '<span class="sec-label" style="padding-bottom:0">将备份当前 ' + proto.accounts.length + ' 个账号</span>' +
+            '<div class="card-pad" style="display:flex;flex-direction:column;gap:14px">' +
+              '<div class="seg-row">' +
+                '<button type="button" class="' + (proto.backupEncrypted ? 'btn-primary rect' : 'btn-subtle') + '" style="flex:1;height:44px;border-radius:12px;font-size:14px" onclick="proto.backupEncrypted=true;PreviewShell.rerender()">加密备份</button>' +
+                '<button type="button" class="' + (!proto.backupEncrypted ? 'btn-primary rect' : 'btn-subtle') + '" style="flex:1;height:44px;border-radius:12px;font-size:14px" onclick="proto.backupEncrypted=false;PreviewShell.rerender()">明文备份</button>' +
+              '</div>' +
+              (proto.backupEncrypted
+                ? '<div class="info-box">口令至少 8 位，恢复时必须使用，请妥善保管。</div>' +
+                  '<div class="field-grp"><span class="field-label">备份口令</span><div class="field-input"><input type="password" value="MyStrongPass2026"/></div></div>' +
+                  '<div class="field-grp"><span class="field-label">确认口令</span><div class="field-input"><input type="password" value="MyStrongPass2026"/></div></div>'
+                : '<div class="warn-box">明文备份包含账号密钥，导入时无需口令，请勿分享给他人。</div>') +
+            '</div>' +
+          '</div></div>' +
+          '<div class="sticky-footer"><button type="button" class="btn-primary" onclick="if(proto.backupEncrypted){showToast(\'加密备份文件已保存\')}else{proto.exportFormat=\'plain\';proto.sheet=\'exportConfirm\';PreviewShell.rerender()}">' + (proto.backupEncrypted ? '保存加密文件' : '保存明文文件') + '</button>' +
+          (proto.backupEncrypted ? '<button type="button" class="btn-ghost-primary" onclick="showToast(\'已复制加密备份文本\')">复制加密备份文本</button>' : '') + '</div>';
+      } else {
+        body = subHeader('导出到其他验证器', 'proto.backupSub=\'hub\';PreviewShell.rerender()') +
+          '<div class="scroll-area"><div class="card">' +
+            listRow('scan', 'Google 迁移二维码', '使用兼容的验证器扫描', ic('right', 'chev'), { onClick: 'proto.exportFormat=\'google_qr\';proto.sheet=\'exportConfirm\';PreviewShell.rerender()' }) +
+            '<div class="row-div"></div>' +
+            listRow('copy', 'Google 迁移链接文本', '复制 otpauth-migration:// 文本', ic('right', 'chev'), { onClick: 'proto.exportFormat=\'google_text\';proto.sheet=\'exportConfirm\';PreviewShell.rerender()' }) +
+            '<div class="row-div"></div>' +
+            listRow('copy', '通用明文链接', '复制包含密钥的 otpauth:// 链接', ic('right', 'chev'), { onClick: 'proto.exportFormat=\'uri\';proto.sheet=\'exportConfirm\';PreviewShell.rerender()' }) +
+            '<div class="row-div"></div>' +
+            listRow('doc', 'Aegis 兼容文件', '保存为明文 JSON', ic('right', 'chev'), { onClick: 'proto.exportFormat=\'aegis\';proto.sheet=\'exportConfirm\';PreviewShell.rerender()' }) +
+          '</div></div>';
+      }
+    } else if (proto.route === 'import') {
+      if (proto.importStage === 'source') {
+        body = subHeader('导入备份', 'proto.route=\'home\';PreviewShell.rerender()') +
+          '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:12px">' +
+            '<span class="sec-label" style="padding-bottom:0">选择旧验证器导出的文件、文本或二维码</span>' +
+            '<div class="card">' +
+              listRow('doc', '选择备份文件', '支持本应用、Aegis、2FAS、Bitwarden 及通用 JSON', ic('right', 'chev'), { onClick: 'proto.importStage=\'batch\';PreviewShell.rerender()' }) +
+              '<div class="row-div"></div>' +
+              listRow('copy', '粘贴备份文本', '从剪贴板读取或手动粘贴', ic('right', 'chev'), { onClick: 'proto.importShowPaste=!proto.importShowPaste;PreviewShell.rerender()' }) +
+              '<div class="row-div"></div>' +
+              listRow('scan', '扫描迁移二维码', '支持多张 Google 迁移码连续扫描', ic('right', 'chev'), { onClick: 'proto.importStage=\'single\';PreviewShell.rerender()' }) +
+              '<div class="row-div"></div>' +
+              listRow('photo', '从相册读取二维码', '选择保存的迁移二维码图片', ic('right', 'chev'), { onClick: 'proto.importStage=\'batch\';PreviewShell.rerender()' }) +
+            '</div>' +
+            (proto.importShowPaste ? '<div class="card-pad" style="display:flex;flex-direction:column;gap:10px"><textarea style="width:100%;height:86px;border:0;border-radius:12px;background:var(--subtle);padding:10px;resize:none" placeholder="粘贴备份文本、JSON 或 otpauth:// 链接"></textarea><div style="display:flex;gap:8px"><button type="button" class="btn-primary rect" style="width:auto;padding:0 16px;height:42px;font-size:13.5px" onclick="showToast(\'已粘贴示例备份\')">粘贴</button><button type="button" class="btn-primary rect" style="flex:1;height:42px;font-size:14px" onclick="proto.importStage=\'batch\';PreviewShell.rerender()">解析内容</button></div></div>' : '') +
+          '</div></div>';
+      } else if (proto.importStage === 'single') {
+        body = subHeader('确认添加', 'proto.importStage=\'source\';PreviewShell.rerender()') +
+          '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:14px">' +
+            '<div class="card-pad" style="display:flex;align-items:center;gap:14px">' + brandSvg('github', 'lg') + '<div><div style="font-size:17px;font-weight:700">GitHub</div><div style="font-size:13px;color:var(--text-secondary)">dev@example.com</div></div></div>' +
+            '<div class="card-pad" style="display:flex;flex-direction:column;gap:14px"><div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:var(--text-secondary)">类型</span><b>时间型验证码</b></div><div class="row-div full"></div><div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:var(--text-secondary)">位数</span><b>6 位</b></div><div class="row-div full"></div><div style="display:flex;justify-content:space-between;font-size:14px"><span style="color:var(--text-secondary)">更新周期</span><b>30 秒</b></div></div>' +
+          '</div></div>' +
+          '<div class="sticky-footer"><button type="button" class="btn-primary" onclick="proto.route=\'home\';showToast(\'已添加 GitHub\')">确认添加</button></div>';
+      } else {
+        body = subHeader('确认导入', 'proto.importStage=\'source\';PreviewShell.rerender()') +
+          '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:12px">' +
+            '<div style="display:flex;gap:8px"><span class="pill-tag good">新增 2 项</span><span class="pill-tag muted">重复 1 项</span><span class="pill-tag warn">待处理 1 项</span></div>' +
+            '<div class="card">' +
+              '<div style="display:flex;align-items:center;gap:10px;padding:12px"><span class="chk checked">' + ic('check') + '</span>' + brandSvg('github', 'sm') + '<div class="row-copy"><div class="row-title" style="font-size:14px">GitHub</div><div class="row-sub">dev@example.com</div></div><span class="pill-tag good">新增</span></div>' +
+              '<div class="row-div"></div>' +
+              '<div style="display:flex;align-items:center;gap:10px;padding:12px"><span class="chk checked">' + ic('check') + '</span>' + brandSvg('steam', 'sm') + '<div class="row-copy"><div class="row-title" style="font-size:14px">Steam</div><div class="row-sub">player_2026</div></div><span class="pill-tag good">新增</span></div>' +
+              '<div class="row-div"></div>' +
+              '<div style="display:flex;align-items:center;gap:10px;padding:12px"><span class="chk disabled"></span>' + brandSvg('google', 'sm') + '<div class="row-copy"><div class="row-title" style="font-size:14px">Google</div><div class="row-sub">alex.chen@gmail.com</div></div><span class="pill-tag muted">已存在</span></div>' +
+              '<div class="row-div"></div>' +
+              '<div style="display:flex;align-items:center;gap:10px;padding:12px;cursor:pointer" onclick="proto.sheet=\'conflict\';PreviewShell.rerender()"><span class="chk"></span>' + brandSvg('aliyun', 'sm') + '<div class="row-copy"><div class="row-title" style="font-size:14px">阿里云</div><div class="row-sub">ops@company.cn</div></div><span class="pill-tag warn">查看差异 ›</span></div>' +
+            '</div>' +
+            '<div class="info-box">重复账号会自动跳过；待处理项可点击「查看差异」选择处理方式。</div>' +
+          '</div></div>' +
+          '<div class="sticky-footer"><button type="button" class="btn-primary" onclick="proto.route=\'home\';showToast(\'导入完成：新增 2，跳过 2\')">导入 2 个账号</button></div>';
+      }
+    } else if (proto.route === 'recycle') {
+      body = subHeader('回收站', 'proto.route=\'settings\';PreviewShell.rerender()') +
+        '<div style="padding:0 20px 12px;font-size:13px;color:var(--text-secondary)">已删除账号保留 30 天，到期后自动清除</div>' +
+        (proto.trash.length === 0
+          ? '<div class="center-state"><span style="color:var(--text-tertiary)">' + ic('trash') + '</span><h3 style="font-size:16px">回收站为空</h3><p>移除的账号会暂存于此</p></div>'
+          : '<div class="scroll-area"><div class="otp-stack">' +
+              proto.trash.map((t, idx) =>
+                '<div class="card-pad" style="padding:14px;display:flex;align-items:center;gap:10px">' +
+                  brandSvg(t.iconKey) +
+                  '<div class="row-copy"><div class="row-title">' + escapeHtml(t.issuer) + '</div><div class="row-sub">' + escapeHtml(t.accountName) + ' · 剩余 ' + t.daysLeft + ' 天</div></div>' +
+                  '<button type="button" class="btn-soft" onclick="const r=proto.trash.splice(' + idx + ',1)[0];if(r._orig)proto.accounts.unshift(r._orig);showToast(\'已恢复到首页\')">恢复</button>' +
+                  '<button type="button" class="btn-danger-soft" onclick="proto.trash.splice(' + idx + ',1);showToast(\'已永久删除\')">删除</button>' +
+                '</div>'
+              ).join('') +
+            '</div></div>');
+    }
+
+    if (proto.locked) {
+      extraOverlay += '<div class="lock-screen"><div class="app-ico-lg">' + appIconSvg(76) + '</div><h3>玄匣2FA已锁定</h3><button type="button" class="btn-primary" style="width:200px;margin-top:10px" onclick="proto.locked=false;showToast(\'身份验证通过\')">验证身份解锁</button></div>';
+    }
+    const toastHtml = proto.toastMsg ? '<div class="proto-toast">' + escapeHtml(proto.toastMsg) + '</div>' : '';
+    canvas.innerHTML = phoneWrap(body, 'interactive-phone' + (isDark ? ' dark' : ''), extraOverlay + renderSheet() + toastHtml);
+  }
+});
+
+setInterval(() => {
+  const sec = 30 - (Math.floor(Date.now() / 1000) % 30);
+  if (sec !== proto.remSec) {
+    if (sec === 30) {
+      proto.accounts.forEach((a) => {
+        if (a.type !== 'HOTP' && a.nextCode) {
+          const tmp = a.code; a.code = a.nextCode; a.nextCode = tmp;
+        }
+      });
+    }
+    proto.remSec = sec;
+    if (proto.route === 'home' && !proto.forceUrgent && !document.activeElement?.matches('input,textarea')) {
+      PreviewShell.rerender();
+    }
+  }
+}, 500);
+</script>
+</body>
+</html>

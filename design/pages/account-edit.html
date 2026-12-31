@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try{const s=localStorage.getItem('xuanxia-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>玄匣2FA UI预览 · 3. 手动添加、编辑与图标</title>
+<link rel="stylesheet" href="../assets/preview-base.css">
+</head>
+<body>
+<header id="topbar" class="topbar"></header>
+<main id="stage" class="stage"><div id="stage-canvas" class="stage-canvas"></div></main>
+<script src="../assets/preview-icons.js"></script>
+<script src="../assets/preview-common.js"></script>
+<script>
+PreviewShell.mount({
+  pageId: 'account-edit',
+  sourceFile: 'pages/AccountEditPage.ets · components/BrandIconResolver.ets',
+  subTabs: ['手动添加 / 编辑与图标选择器', '单账号密钥导出安全流（确认 & 二维码）'],
+  render(canvas, isDark, tab) {
+    const pCls = isDark ? 'dark' : '';
+    const quickBrands = window.BRAND_CATALOG.slice(0, 6);
+
+    if (tab === 0) {
+      const f1 = phoneWrap(
+        subHeader('手动添加') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:12px">' +
+          '<div class="card-pad" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">' +
+            '<div style="display:flex;align-items:center;gap:12px">' +
+              '<span class="brand-icon md" style="background:var(--subtle);color:var(--text-secondary)">' + ic('key') + '</span>' +
+              '<span style="flex:1;font-size:15px;font-weight:600">自动匹配</span>' +
+              '<span style="display:inline-flex;align-items:center;gap:2px;font-size:13px;color:var(--text-secondary)">全部图标' + ic('right', 'chev') + '</span>' +
+            '</div>' +
+            '<div class="quick-icons">' +
+              '<div class="q-icon-item"><div class="q-icon-ring active"><div class="q-icon-inner auto">自动</div></div><span class="q-icon-label active">默认</span></div>' +
+              quickBrands.map((b) => '<div class="q-icon-item"><div class="q-icon-ring"><div class="q-icon-inner"><svg viewBox="0 0 48 48" width="38" height="38"><use href="#brand-' + b.key + '"/></svg></div></div><span class="q-icon-label">' + b.label + '</span></div>').join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="card-pad" style="display:flex;flex-direction:column;gap:12px">' +
+            '<div class="field-grp"><span class="field-label">服务名称</span><div class="field-input placeholder">如 GitHub、阿里云</div></div>' +
+            '<div class="field-grp"><span class="field-label">账号名称</span><div class="field-input placeholder">用户名或邮箱</div></div>' +
+            '<div class="field-grp"><div class="field-head"><span class="field-label">密钥</span><span class="paste-capsule">粘贴</span></div><div class="field-input placeholder">输入或粘贴密钥</div></div>' +
+            '<div class="field-grp"><span class="field-label">所属分组</span><div class="chips-strip">' +
+              '<span class="g-chip" style="background:var(--subtle)">未分组</span>' +
+              '<span class="g-chip active">默认分组</span>' +
+              '<span class="g-chip" style="background:var(--subtle)">工作</span>' +
+              '<span class="g-chip" style="background:var(--subtle)">开发</span>' +
+              '<span class="g-chip manage">' + ic('plus') + '新建</span>' +
+            '</div></div>' +
+          '</div>' +
+          '<div class="card-pad" style="display:flex;align-items:center;gap:12px">' +
+            ic('gear') +
+            '<div class="row-copy"><div class="row-title">高级选项</div><div class="row-sub">TOTP · 6 位 · 30 秒 · SHA1</div></div>' +
+            ic('right', 'chev') +
+          '</div>' +
+        '</div></div>' +
+        '<div class="sticky-footer"><button type="button" class="btn-primary">添加账号</button></div>',
+        pCls
+      );
+
+      const f2 = phoneWrap(
+        subHeader('编辑账号') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:12px">' +
+          '<div class="card-pad" style="display:flex;flex-direction:column;gap:12px">' +
+            '<div class="field-grp"><span class="field-label">服务名称</span><div class="field-input">GitHub</div></div>' +
+            '<div class="field-grp"><span class="field-label">账号名称</span><div class="field-input">dev@example.com</div></div>' +
+            '<div class="field-grp"><div class="field-head"><span class="field-label">密钥</span><span style="font-size:12px;color:var(--primary);font-weight:600">更换密钥</span></div>' +
+              '<div class="field-input" style="padding-right:8px"><span style="letter-spacing:1px">•••• •••• •••• ••••</span><button type="button" class="btn-soft">查看密钥</button></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="card-pad" style="display:flex;flex-direction:column;gap:11px">' +
+            '<div style="display:flex;align-items:center;gap:12px">' + ic('gear') + '<div class="row-copy"><div class="row-title">高级选项</div><div class="row-sub">TOTP · 6 位 · 30 秒 · SHA1</div></div>' + ic('down', 'chev') + '</div>' +
+            '<div class="row-div full"></div>' +
+            '<div class="field-grp"><span class="field-label">令牌类型</span><div class="seg-row"><span class="seg-opt active">TOTP</span><span class="seg-opt">HOTP</span><span class="seg-opt">STEAM</span></div></div>' +
+            '<div class="field-grp"><span class="field-label">哈希算法</span><div class="seg-row"><span class="seg-opt active">SHA1</span><span class="seg-opt">SHA256</span><span class="seg-opt">SHA512</span></div></div>' +
+            '<div class="field-grp"><span class="field-label">验证码位数</span><div class="seg-row"><span class="seg-opt active">6 位</span><span class="seg-opt">8 位</span></div></div>' +
+            '<div class="field-grp"><span class="field-label">刷新周期</span><div class="seg-row"><span class="seg-opt active">30 秒</span><span class="seg-opt">60 秒</span></div></div>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
+            '<div class="card" style="height:44px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--primary);font-size:14px;font-weight:600">' + ic('qr') + '展示二维码</div>' +
+            '<div class="card" style="height:44px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--primary);font-size:14px;font-weight:600">' + ic('copy') + '复制链接</div>' +
+          '</div>' +
+        '</div></div>' +
+        '<div class="sticky-footer"><button type="button" class="btn-primary">保存修改</button></div>',
+        pCls
+      );
+
+      const f3 = phoneWrap(
+        subHeader('手动添加'),
+        pCls,
+        '<div class="sheet-scrim"><div class="sheet-box" style="max-height:88%">' +
+          sheetHeader('选择账号图标', '44 个内置图标') +
+          '<div style="display:flex;gap:8px;align-items:center">' +
+            '<div class="search-pill" style="flex:1;background:var(--subtle);height:44px">' + ic('search') + '<span class="search-placeholder">搜索品牌</span></div>' +
+            '<button type="button" class="btn-soft" style="height:44px;border-radius:16px;padding:0 14px">恢复自动</button>' +
+          '</div>' +
+          '<div class="icon-grid-4">' +
+            window.BRAND_CATALOG.slice(0, 16).map((b, idx) =>
+              '<div class="grid-icon-cell' + (idx === 0 ? ' active' : '') + '">' +
+                '<div class="q-icon-ring' + (idx === 0 ? ' active' : '') + '" style="width:50px;height:50px;border-radius:14px">' + brandSvg(b.key, 'lg') + '</div>' +
+                '<span class="q-icon-label' + (idx === 0 ? ' active' : '') + '" style="max-width:64px">' + b.label + '</span>' +
+              '</div>'
+            ).join('') +
+          '</div>' +
+        '</div></div>'
+      );
+
+      canvas.innerHTML =
+        fig(f1, '01 · 手动添加账号', '原生 PasteButton 粘贴胶囊与外置一键分组选择器') +
+        fig(f2, '02 · 编辑账号（展开高级项）', '密钥遮盖需验身查看，底部附单账号二维码/链接') +
+        fig(f3, '03 · 44 品牌图标选择器', '4 列网格 + 关键词搜索 + 恢复自动匹配');
+    } else {
+      const f4 = phoneWrap(
+        subHeader('编辑账号'),
+        pCls,
+        '<div class="sheet-scrim"><div class="sheet-box">' +
+          sheetHeader('确认展示账号二维码') +
+          '<div class="warn-box">导出内容包含账号密钥，请勿分享给他人。</div>' +
+          '<button type="button" class="btn-primary">验证身份并继续</button>' +
+          '<button type="button" class="btn-subtle">取消</button>' +
+        '</div></div>'
+      );
+
+      const f5 = phoneWrap(
+        subHeader('编辑账号'),
+        pCls,
+        '<div class="sheet-scrim"><div class="sheet-box" style="align-items:center">' +
+          '<div style="width:100%">' + sheetHeader('账号二维码', 'GitHub') + '</div>' +
+          qrMockSvg() +
+          '<div style="font-size:12px;color:var(--warning);text-align:center">离开本页、锁屏或切后台时将自动清除此二维码。</div>' +
+          '<button type="button" class="btn-subtle">关闭并清除</button>' +
+        '</div></div>'
+      );
+
+      canvas.innerHTML =
+        fig(f4, '04 · 单账号明文风险确认', '先警示密钥风险，再通过系统生物识别/口令验身') +
+        fig(f5, '05 · 单账号二维码安全预览', '白底防反色扫描，切后台/锁屏自动销毁内存');
+    }
+  }
+});
+</script>
+</body>
+</html>

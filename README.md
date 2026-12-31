@@ -45,9 +45,21 @@
 
 ---
 
+## UI 设计与离线预览
+
+无需安装鸿蒙 APP，直接在浏览器打开本地 HTML 即可查看当前版本的全部界面、深浅色模式与交互原型：
+
+- **UI 设计规范文档**：[design/UI_DESIGN.md](./design/UI_DESIGN.md)
+- **全量离线 UI 预览页**：[design/ui-preview.html](./design/ui-preview.html)（按模块拆分为 9 个无滚动条一屏页面，支持顶部快捷切换、浅色 / OLED 深色与真机交互原型）
+- **AI 协作与 UI 审核规范**：[AGENTS.md](./AGENTS.md)（任何 UI 改动须先更新 HTML 预览页并经审核确认后再修改 ArkUI 代码）
+
+---
+
 ## 工程结构
 
 ```text
+├── AGENTS.md / CLAUDE.md / GEMINI.md  # AI 协作规范与 UI 先审后改门禁
+├── design/                  # 当前版本 UI 设计文档（UI_DESIGN.md）与离线预览页（ui-preview.html）
 ├── AppScope/                # 应用级全局配置（包名、图标与多语言资源）
 ├── core/                    # @zerokey/core 纯 ArkTS 核心引擎 HAR（零平台依赖，可独立单测）
 │   ├── Index.ets            # HAR 公共导出入口

@@ -17,9 +17,8 @@ local.properties
 *.cer
 *.csr
 
-# Release & AppGallery assets / local mockups
+# Release & AppGallery assets
 release-assets/
-design/
 
 # Node / local test artifacts
 node_modules/

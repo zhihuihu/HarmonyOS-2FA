@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try{const s=localStorage.getItem('xuanxia-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>玄匣2FA UI预览 · 6. 备份与迁移</title>
+<link rel="stylesheet" href="../assets/preview-base.css">
+</head>
+<body>
+<header id="topbar" class="topbar"></header>
+<main id="stage" class="stage"><div id="stage-canvas" class="stage-canvas"></div></main>
+<script src="../assets/preview-icons.js"></script>
+<script src="../assets/preview-common.js"></script>
+<script>
+PreviewShell.mount({
+  pageId: 'backup',
+  sourceFile: 'pages/BackupHubPage.ets',
+  subTabs: ['备份中心 & 创建加密/明文备份', '导出到其他验证器、风险确认 & Google 迁移码'],
+  render(canvas, isDark, tab) {
+    const pCls = isDark ? 'dark' : '';
+
+    if (tab === 0) {
+      const f1 = phoneWrap(
+        subHeader('备份与迁移') +
+        '<div class="scroll-area"><div class="card">' +
+          listRow('lock', '创建备份', '本应用备份与恢复，支持加密或明文') +
+          '<div class="row-div"></div>' +
+          listRow('import', '导入备份', '从本应用、Google、Aegis 等恢复或迁入') +
+          '<div class="row-div"></div>' +
+          listRow('qr', '导出到其他验证器', '跨软件迁移：Google 码、明文链接与 Aegis') +
+        '</div></div>',
+        pCls
+      );
+
+      const f2 = phoneWrap(
+        subHeader('创建备份') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:10px">' +
+          '<span class="sec-label" style="padding-bottom:0">将备份当前 9 个账号</span>' +
+          '<div class="card-pad" style="display:flex;flex-direction:column;gap:14px">' +
+            '<div class="seg-row"><button type="button" class="btn-primary rect" style="flex:1;height:44px;font-size:14px">加密备份</button><button type="button" class="btn-subtle" style="flex:1;height:44px;border-radius:12px;font-size:14px">明文备份</button></div>' +
+            '<div class="info-box">口令至少 8 位，恢复时必须使用，请妥善保管。</div>' +
+            '<div class="field-grp"><span class="field-label">备份口令</span><div class="field-input"><span>••••••••••••</span><span style="color:var(--text-secondary)">' + ic('eye') + '</span></div></div>' +
+            '<div class="field-grp"><span class="field-label">确认口令</span><div class="field-input"><span>••••••••••••</span><span style="color:var(--text-secondary)">' + ic('eye') + '</span></div></div>' +
+          '</div>' +
+        '</div></div>' +
+        '<div class="sticky-footer"><button type="button" class="btn-primary">保存加密文件</button><button type="button" class="btn-ghost-primary">复制加密备份文本</button></div>',
+        pCls
+      );
+
+      const f3 = phoneWrap(
+        subHeader('创建备份') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:10px">' +
+          '<span class="sec-label" style="padding-bottom:0">将备份当前 9 个账号</span>' +
+          '<div class="card-pad" style="display:flex;flex-direction:column;gap:14px">' +
+            '<div class="seg-row"><button type="button" class="btn-subtle" style="flex:1;height:44px;border-radius:12px;font-size:14px">加密备份</button><button type="button" class="btn-primary rect" style="flex:1;height:44px;font-size:14px">明文备份</button></div>' +
+            '<div class="warn-box">明文备份包含账号密钥，导入时无需口令，请勿分享给他人。</div>' +
+          '</div>' +
+        '</div></div>' +
+        '<div class="sticky-footer"><button type="button" class="btn-primary">保存明文文件</button></div>',
+        pCls
+      );
+
+      canvas.innerHTML =
+        fig(f1, '01 · 备份与迁移中心', '创建备份、导入备份、导出到其他验证器 3 入口') +
+        fig(f2, '02 · 创建加密备份', '至少 8 位双口令校验，支持保存 .zkbak 或复制文本') +
+        fig(f3, '03 · 创建明文备份', '清晰橙色风险警示，写出前走统一确认与验身');
+    } else {
+      const exportList =
+        subHeader('导出到其他验证器') +
+        '<div class="scroll-area"><div class="card">' +
+          listRow('scan', 'Google 迁移二维码', '使用兼容的验证器扫描') +
+          '<div class="row-div"></div>' +
+          listRow('copy', 'Google 迁移链接文本', '复制 otpauth-migration:// 文本') +
+          '<div class="row-div"></div>' +
+          listRow('copy', '通用明文链接', '复制包含密钥的 otpauth:// 链接') +
+          '<div class="row-div"></div>' +
+          listRow('doc', 'Aegis 兼容文件', '保存为明文 JSON') +
+        '</div></div>';
+
+      const f4 = phoneWrap(exportList, pCls);
+
+      const f5 = phoneWrap(
+        exportList,
+        pCls,
+        '<div class="sheet-scrim"><div class="sheet-box">' +
+          sheetHeader('确认导出迁移码') +
+          '<div class="warn-box">导出内容包含账号密钥，请勿分享给他人。</div>' +
+          '<div style="font-size:13px;color:var(--text-secondary)">所选格式可导出 8 个账号，另有 1 个 Steam 账号不兼容将跳过。</div>' +
+          '<button type="button" class="btn-primary rect">验证身份并继续</button>' +
+          '<button type="button" class="btn-subtle">取消</button>' +
+        '</div></div>'
+      );
+
+      const f6 = phoneWrap(
+        exportList,
+        pCls,
+        '<div class="sheet-scrim"><div class="sheet-box" style="align-items:center">' +
+          '<div style="width:100%">' + sheetHeader('Google 迁移码', '1 / 2') + '</div>' +
+          qrMockSvg() +
+          '<div style="display:flex;gap:14px">' +
+            '<button type="button" class="btn-subtle" style="width:auto;padding:0 22px;opacity:.45">上一张</button>' +
+            '<button type="button" class="btn-subtle" style="width:auto;padding:0 22px">下一张</button>' +
+          '</div>' +
+          '<div style="font-size:12px;color:var(--warning);text-align:center">离开、锁屏或切后台时将自动清除此二维码。</div>' +
+          '<button type="button" class="btn-subtle">完成并清除</button>' +
+        '</div></div>'
+      );
+
+      canvas.innerHTML =
+        fig(f4, '04 · 导出到其他验证器', 'Google 迁移码/文本、通用明文链接、Aegis JSON') +
+        fig(f5, '05 · 明文迁出风险确认', '自动计算可导出与不兼容数量，验身后才生成') +
+        fig(f6, '06 · Google 迁移码分批预览', '支持多张翻页，退出/锁屏/切后台自动销毁');
+    }
+  }
+});
+</script>
+</body>
+</html>

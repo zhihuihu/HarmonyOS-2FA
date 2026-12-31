@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try{const s=localStorage.getItem('xuanxia-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>玄匣2FA UI预览 · 8. 视觉规范与 44 图标</title>
+<link rel="stylesheet" href="../assets/preview-base.css">
+</head>
+<body>
+<header id="topbar" class="topbar"></header>
+<main id="stage" class="stage"><div id="stage-canvas" class="stage-canvas full-panel"></div></main>
+<script src="../assets/preview-icons.js"></script>
+<script src="../assets/preview-common.js"></script>
+<script>
+PreviewShell.mount({
+  pageId: 'design-system',
+  sourceFile: 'theme/AppTheme.ets · resources/base/media/',
+  subTabs: ['应用图标、色板 Token 与尺寸规范', '全部 44 个内置品牌图标（11 × 4 总览）'],
+  render(canvas, _isDark, tab) {
+    if (tab === 0) {
+      const lightTokens = [
+        ['pageBg 画布底色', '#F1F3F5'],
+        ['cardBg 卡片容器', '#FFFFFF'],
+        ['subtleSurface 浅层表面', 'rgba(0,0,0,0.04)'],
+        ['textPrimary 主文字', 'rgba(0,0,0,0.90)'],
+        ['primary 鸿蒙主蓝', '#0A59F7'],
+        ['warning ≤10s 预警', '#9A4F08'],
+        ['success 已复制/新增', '#087449'],
+        ['danger ≤5s / 删除', '#BD3026']
+      ];
+      const darkTokens = [
+        ['pageBg OLED 纯黑', '#000000'],
+        ['cardBg 深灰卡片', '#1C1C1E'],
+        ['subtleSurface 深浅层', 'rgba(255,255,255,0.08)'],
+        ['textPrimary 主文字', 'rgba(255,255,255,0.90)'],
+        ['primary 亮操作蓝', '#5C93FF'],
+        ['warning ≤10s 预警', '#FF9838'],
+        ['success 已复制/新增', '#26C281'],
+        ['danger ≤5s / 删除', '#FF5A45']
+      ];
+      const renderSwatches = (arr) => arr.map(([n, c]) =>
+        '<div class="swatch-row"><span class="swatch-dot" style="background:' + c + '"></span><span>' + n + '</span><code>' + c + '</code></div>'
+      ).join('');
+
+      canvas.innerHTML =
+        '<div class="ds-grid">' +
+          '<div class="ds-card">' +
+            '<h3>应用图标（app_icon.svg）</h3>' +
+            '<div class="logo-showcase">' +
+              '<div class="logo-box light"><div style="width:68px;height:68px;border-radius:18px;overflow:hidden;box-shadow:0 4px 12px rgba(10,89,247,.18)">' + appIconSvg(68) + '</div>浅色桌面</div>' +
+              '<div class="logo-box dark"><div style="width:68px;height:68px;border-radius:18px;overflow:hidden">' + appIconSvg(68) + '</div>深色桌面</div>' +
+            '</div>' +
+            '<h3 style="margin-top:8px">关键尺寸与圆角规范</h3>' +
+            '<div class="spec-table">' +
+              '<div class="spec-kv"><small>首页标题</small><b>26 fp Bold</b></div>' +
+              '<div class="spec-kv"><small>次级页标题</small><b>20 fp Bold</b></div>' +
+              '<div class="spec-kv"><small>6位 / Steam 码</small><b>27 fp 等宽</b></div>' +
+              '<div class="spec-kv"><small>8位 长验证码</small><b>23 fp 等宽</b></div>' +
+              '<div class="spec-kv"><small>卡片圆角 / 边距</small><b>16 vp / 16 vp</b></div>' +
+              '<div class="spec-kv"><small>搜索栏 / 胶囊</small><b>22 vp / 16 vp</b></div>' +
+              '<div class="spec-kv"><small>主按钮 / FAB</small><b>48 vp / 56×56</b></div>' +
+              '<div class="spec-kv"><small>列表图标 / 环</small><b>36 vp / 28 vp</b></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ds-card"><h3>浅色模式 Token（LIGHT_PALETTE）</h3><div>' + renderSwatches(lightTokens) + '</div></div>' +
+          '<div class="ds-card"><h3>OLED 深色模式 Token（DARK_PALETTE）</h3><div>' + renderSwatches(darkTokens) + '</div></div>' +
+        '</div>';
+    } else {
+      canvas.innerHTML =
+        '<div class="catalog-44">' +
+          window.BRAND_CATALOG.map((b) =>
+            '<div class="catalog-cell">' + brandSvg(b.key) + '<span>' + b.label + '</span></div>'
+          ).join('') +
+        '</div>';
+    }
+  }
+});
+</script>
+</body>
+</html>

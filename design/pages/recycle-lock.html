@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try{const s=localStorage.getItem('xuanxia-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>玄匣2FA UI预览 · 7. 回收站与全局应用锁</title>
+<link rel="stylesheet" href="../assets/preview-base.css">
+</head>
+<body>
+<header id="topbar" class="topbar"></header>
+<main id="stage" class="stage"><div id="stage-canvas" class="stage-canvas"></div></main>
+<script src="../assets/preview-icons.js"></script>
+<script src="../assets/preview-common.js"></script>
+<script>
+PreviewShell.mount({
+  pageId: 'recycle-lock',
+  subtitle: '30 天软删除恢复保护、永久删除二次确认，以及覆盖全路由与弹层的全局应用锁（LockOverlay）',
+  sourceFile: 'pages/RecycleBinPage.ets · components/LockOverlay.ets',
+  render(canvas, isDark) {
+    const pCls = isDark ? 'dark' : '';
+
+    const trashContent =
+      subHeader('回收站') +
+      '<div style="padding:0 20px 12px;font-size:13px;color:var(--text-secondary)">已删除账号保留 30 天，到期后自动清除</div>' +
+      '<div class="scroll-area"><div class="otp-stack">' +
+        window.DEMO_TRASH.map((t) =>
+          '<div class="card-pad" style="padding:14px;display:flex;align-items:center;gap:10px">' +
+            brandSvg(t.iconKey) +
+            '<div class="row-copy"><div class="row-title">' + t.issuer + '</div><div class="row-sub">' + t.accountName + ' · 剩余 ' + t.daysLeft + ' 天</div></div>' +
+            '<button type="button" class="btn-soft">恢复</button>' +
+            '<button type="button" class="btn-danger-soft">删除</button>' +
+          '</div>'
+        ).join('') +
+      '</div></div>';
+
+    const f1 = phoneWrap(trashContent, pCls);
+
+    const f2 = phoneWrap(
+      trashContent,
+      pCls,
+      '<div class="sheet-scrim"><div class="sheet-box">' +
+        sheetHeader('确认永久删除') +
+        '<div style="font-size:13px;color:var(--text-secondary);line-height:1.55">永久删除「Notion」后将无法恢复，请确保不再需要该令牌或已做好备份。</div>' +
+        '<button type="button" class="btn-danger" style="border-radius:12px">永久删除</button>' +
+        '<button type="button" class="btn-subtle" style="border-radius:12px">取消</button>' +
+      '</div></div>'
+    );
+
+    const f3 = phoneWrap(
+      '',
+      pCls,
+      '<div class="lock-screen">' +
+        '<div class="app-ico-lg">' + appIconSvg(76) + '</div>' +
+        '<h3>玄匣2FA已锁定</h3>' +
+        '<button type="button" class="btn-primary" style="width:200px;margin-top:10px">验证身份解锁</button>' +
+      '</div>'
+    );
+
+    canvas.innerHTML =
+      fig(f1, '01 · 回收站列表', '展示 30 天剩余天数，一键恢复或点击删除') +
+      fig(f2, '02 · 永久删除确认半模态', '不可逆删除前的明确二次风险提示') +
+      fig(f3, '03 · 全局应用锁（LockOverlay）', '覆盖全页面与弹层，切后台自动隐藏敏感码');
+  }
+});
+</script>
+</body>
+</html>
