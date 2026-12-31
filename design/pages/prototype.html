@@ -295,7 +295,7 @@ function renderSheet() {
     return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box" style="align-items:center;text-align:center">' +
       '<div style="width:100%;text-align:left">' + sheetHeader('关于', '', 'proto.sheet=\'\';PreviewShell.rerender()') + '</div>' +
       '<div style="width:64px;height:64px;border-radius:16px;overflow:hidden">' + appIconSvg(64) + '</div>' +
-      '<strong style="font-size:18px">知护2FA</strong><span style="font-size:12px;color:var(--text-secondary)">版本 1.1.0</span>' +
+      '<strong style="font-size:18px">知护2FA</strong><span style="font-size:12px;color:var(--text-secondary)">版本 1.2.0</span>' +
       '<p style="margin:0;font-size:13px;color:var(--text-secondary);line-height:1.6;padding:0 12px">本地优先的两步验证器，无独立联网权限，支持通过系统华为云空间安全同步。</p>' +
     '</div></div>';
   }
@@ -537,7 +537,7 @@ PreviewShell.mount({
             listRow('trash', '清空本地数据', '永久删除全部账号、回收站与分组', ic('right', 'chev'), { danger: true, tone: 'red', onClick: 'proto.sheet=\'wipe\';PreviewShell.rerender()' }) +
           '</div></div>' +
           '<div><span class="sec-label">关于</span><div class="card">' +
-            listRow('info', '关于知护2FA', '版本 1.1.0', ic('right', 'chev'), { tone: 'slate', onClick: 'proto.sheet=\'about\';PreviewShell.rerender()' }) +
+            listRow('info', '关于知护2FA', '版本 1.2.0', ic('right', 'chev'), { tone: 'slate', onClick: 'proto.sheet=\'about\';PreviewShell.rerender()' }) +
           '</div></div>' +
         '</div></div>';
     } else if (proto.route === 'cloudSync') {

@@ -355,7 +355,7 @@ window.PreviewShell = (function () {
       '<div class="topbar-row1-wrap"><div class="topbar-row1">' +
         '<a class="brand-compact" href="' + homeHref + '">' +
           '<span class="app-logo">' + appIconSvg(26) + '</span>' +
-          '<strong>知护2FA</strong><span class="ver">v1.1.0</span>' +
+          '<strong>知护2FA</strong><span class="ver">v1.2.0</span>' +
         '</a>' +
         '<nav class="page-tabs" aria-label="页面切换">' + navLinks + '</nav>' +
         '<div class="seg" role="group" aria-label="界面风格切换">' +

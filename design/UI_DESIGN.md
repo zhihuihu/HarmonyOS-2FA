@@ -1,6 +1,6 @@
 # 知护2FA（HarmonyOS）UI 设计文档
 
-> **文档版本**：对应线上版本 `v1.1.0`（`io.github.zhihuihu.zerokey`）  
+> **文档版本**：对应线上版本 `v1.2.0`（`io.github.zhihuihu.zerokey`）  
 > **在线/离线可视化预览**：直接用浏览器打开 [design/ui-preview.html](./ui-preview.html) 即可查看完整 APP 的全部页面、弹窗、深浅色模式与交互原型，无需安装鸿蒙 APP。  
 > **AI 开发强制规范**：详见根目录 [AGENTS.md](../AGENTS.md)。
 
