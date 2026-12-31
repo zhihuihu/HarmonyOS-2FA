@@ -4,6 +4,7 @@
     "pages/AccountEditPage",
     "pages/ImportPage",
     "pages/SettingsPage",
+    "pages/CloudSyncPage",
     "pages/BackupHubPage",
     "pages/RecycleBinPage"
   ]

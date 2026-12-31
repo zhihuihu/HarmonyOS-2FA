@@ -48,6 +48,16 @@ const proto = {
   appLockOn: false,
   lockTimeout: 30,
   privacyScreen: false,
+  cloudEnabled: false,
+  cloudMode: 'cloud_auto',
+  cloudAutoSync: true,
+  cloudWifiOnly: false,
+  cloudSysOff: false,
+  cloudSigningIn: false,
+  cloudRev: 12,
+  cloudLastSync: '刚刚',
+  cloudPassDraft: '',
+  cloudPassConfirm: '',
   backupSub: 'hub',
   backupEncrypted: true,
   exportFormat: 'google_qr',
@@ -273,7 +283,28 @@ function renderSheet() {
       '<div style="width:100%;text-align:left">' + sheetHeader('关于', '', 'proto.sheet=\'\';PreviewShell.rerender()') + '</div>' +
       '<div style="width:64px;height:64px;border-radius:16px;overflow:hidden">' + appIconSvg(64) + '</div>' +
       '<strong style="font-size:18px">知护2FA</strong><span style="font-size:12px;color:var(--text-secondary)">版本 1.1.0</span>' +
-      '<p style="margin:0;font-size:13px;color:var(--text-secondary);line-height:1.6;padding:0 12px">纯本地两步验证器，无网络权限，所有密钥仅保存在本机。</p>' +
+      '<p style="margin:0;font-size:13px;color:var(--text-secondary);line-height:1.6;padding:0 12px">本地优先的两步验证器，无独立联网权限，支持通过系统华为云空间安全同步。</p>' +
+    '</div></div>';
+  }
+  if (proto.sheet === 'cloudPassSetup') {
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box">' +
+      sheetHeader('设置同步口令', '用于端到端加密云端数据', 'proto.sheet=\'\';PreviewShell.rerender()') +
+      '<div class="field-grp"><span class="field-label">同步口令（至少 8 位）</span><div class="field-input"><input type="password" placeholder="输入 8 位以上口令" value="' + escapeHtml(proto.cloudPassDraft) + '" oninput="proto.cloudPassDraft=this.value"/></div></div>' +
+      '<div class="field-grp"><span class="field-label">确认同步口令</span><div class="field-input"><input type="password" placeholder="再次输入同步口令" value="' + escapeHtml(proto.cloudPassConfirm) + '" oninput="proto.cloudPassConfirm=this.value"/></div></div>' +
+      '<div class="hm-inline-note">' + ic('alert') + '<span>口令仅保存在本机安全芯片，不会上传云端。请务必牢记，遗忘后将无法解密云端历史数据。</span></div>' +
+      '<div class="hm-sheet-actions">' +
+        '<button type="button" class="btn-subtle" onclick="proto.sheet=\'\';PreviewShell.rerender()">取消</button>' +
+        '<button type="button" class="btn-primary" onclick="if(proto.cloudPassDraft.length<8){showToast(\'口令至少需要 8 位\')}else if(proto.cloudPassDraft!==proto.cloudPassConfirm){showToast(\'两次输入的口令不一致\')}else{proto.cloudMode=\'passphrase_e2ee\';proto.cloudEnabled=true;proto.cloudRev++;proto.cloudLastSync=\'刚刚\';proto.sheet=\'\';showToast(\'已开启独立口令加密云同步\')}">确认</button>' +
+      '</div>' +
+    '</div></div>';
+  }
+  if (proto.sheet === 'cloudDisable') {
+    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box">' +
+      sheetHeader('关闭华为云同步', '本机账号与分组不会受任何影响', 'proto.sheet=\'\';PreviewShell.rerender()') +
+      '<div class="info-box">你可以仅停止本机同步（保留云端历史副本），或关闭的同时清除华为云空间内的同步副本。</div>' +
+      '<button type="button" class="btn-primary rect" style="height:44px;border-radius:22px" onclick="proto.cloudEnabled=false;proto.sheet=\'\';showToast(\'已停止本机云同步（保留云端副本）\')">仅停止本机同步</button>' +
+      '<button type="button" class="btn-danger" style="height:44px;border-radius:22px" onclick="proto.cloudEnabled=false;proto.sheet=\'\';showToast(\'已关闭同步并清除云端副本\')">关闭并清除云端副本</button>' +
+      '<button type="button" class="btn-subtle" style="height:42px;border-radius:21px" onclick="proto.sheet=\'\';PreviewShell.rerender()">取消</button>' +
     '</div></div>';
   }
   if (proto.sheet === 'wipe') {
@@ -322,7 +353,7 @@ function syncTopControls() {
   if (!host) return;
   const nav = [
     ['home', '首页'], ['edit', '手动添加'], ['edit-existing', '编辑账号'],
-    ['import', '导入备份'], ['settings', '设置'], ['backup', '备份迁移'], ['recycle', '回收站']
+    ['import', '导入备份'], ['settings', '设置'], ['cloudSync', '华为云同步'], ['backup', '备份迁移'], ['recycle', '回收站']
   ];
   const states = [
     ['空库', proto.emptyOverride, 'proto.emptyOverride=!proto.emptyOverride;proto.route=\'home\';PreviewShell.rerender()'],
@@ -461,9 +492,16 @@ PreviewShell.mount({
         '</div></div>' +
         '<div class="sticky-footer"><button type="button" class="btn-primary" onclick="saveEdit()">' + (proto.editingId ? '保存修改' : '添加账号') + '</button></div>';
     } else if (proto.route === 'settings') {
+      const cloudSummary = !proto.cloudEnabled
+        ? '未开启'
+        : proto.cloudSysOff
+          ? '系统未开'
+          : (proto.cloudMode === 'passphrase_e2ee' ? '已同步 · 独立口令' : '已同步 · 自动加密');
       body = subHeader('设置', 'proto.route=\'home\';PreviewShell.rerender()') +
         '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:16px">' +
           '<div><span class="sec-label">账号与数据</span><div class="card">' +
+            listRow('cloud', '华为云同步', '跨设备加密同步，存于华为云空间', ic('right', 'chev'), { value: cloudSummary, onClick: 'proto.route=\'cloudSync\';PreviewShell.rerender()' }) +
+            '<div class="row-div"></div>' +
             listRow('doc', '备份与迁移', '备份、恢复和转移账号', ic('right', 'chev'), { onClick: 'proto.route=\'backup\';proto.backupSub=\'hub\';PreviewShell.rerender()' }) +
             '<div class="row-div"></div>' +
             listRow('folder', '分组管理', '新建、重命名或删除账号分组', ic('right', 'chev'), { value: String(proto.groups.length), onClick: 'proto.sheet=\'group\';PreviewShell.rerender()' }) +
@@ -481,6 +519,73 @@ PreviewShell.mount({
           '<div><span class="sec-label">关于</span><div class="card">' +
             listRow('info', '关于知护2FA', '版本 1.1.0', ic('right', 'chev'), { onClick: 'proto.sheet=\'about\';PreviewShell.rerender()' }) +
           '</div></div>' +
+        '</div></div>';
+    } else if (proto.route === 'cloudSync') {
+      const radioBlock =
+        '<div><span class="sec-label">加密方式</span><div class="card">' +
+          '<div class="hm-radio-row clickable" onclick="if(proto.cloudMode!==\'cloud_auto\'){proto.cloudMode=\'cloud_auto\';if(proto.cloudEnabled){proto.cloudRev++;proto.cloudLastSync=\'刚刚\';showToast(\'已切换为免口令自动同步\')}else{PreviewShell.rerender()}}">' +
+            '<div class="row-copy"><div class="row-title">免口令自动同步</div><div class="row-sub">由华为云空间自动加密，换机登录同一华为账号即可恢复</div></div>' +
+            '<span class="hm-radio' + (proto.cloudMode === 'cloud_auto' ? ' checked' : '') + '"></span>' +
+          '</div>' +
+          '<div class="hm-row-div"></div>' +
+          '<div class="hm-radio-row clickable" onclick="if(proto.cloudEnabled){if(proto.cloudMode!==\'passphrase_e2ee\'){proto.cloudPassDraft=\'SyncPass2026\';proto.cloudPassConfirm=\'SyncPass2026\';proto.sheet=\'cloudPassSetup\';PreviewShell.rerender()}}else{proto.cloudMode=\'passphrase_e2ee\';PreviewShell.rerender()}">' +
+            '<div class="row-copy"><div class="row-title">独立同步口令</div><div class="row-sub">叠加端到端加密，仅凭口令可解开，换机需验证口令</div></div>' +
+            '<span class="hm-radio' + (proto.cloudMode === 'passphrase_e2ee' ? ' checked' : '') + '"></span>' +
+          '</div>' +
+        '</div></div>';
+
+      const toggleAction = proto.cloudEnabled
+        ? 'proto.sheet=\'cloudDisable\';PreviewShell.rerender()'
+        : 'if(proto.cloudMode===\'passphrase_e2ee\'){proto.cloudPassDraft=\'SyncPass2026\';proto.cloudPassConfirm=\'SyncPass2026\';proto.sheet=\'cloudPassSetup\';PreviewShell.rerender()}else{proto.cloudEnabled=true;proto.cloudRev++;proto.cloudLastSync=\'刚刚\';showToast(\'已开启华为云同步\')}';
+
+      const topProfileCard = !proto.cloudSysOff
+        ? '<div class="hm-profile-card">' +
+            '<div class="hm-avatar-lg">N<span class="hm-avatar-hw"><svg viewBox="0 0 48 48"><use href="#brand-huawei"/></svg></span></div>' +
+            '<div class="row-copy"><div class="hm-profile-name">Nisec</div><div class="hm-profile-sub">' +
+              (proto.cloudEnabled ? '华为账号 · ' + proto.accounts.length + ' 个账号 · ' + proto.groups.length + ' 个分组' : '华为账号 · 已登录') +
+            '</div></div>' +
+            (proto.cloudEnabled
+              ? '<span class="hm-sync-status"><span class="hm-sync-dot"></span>已同步</span>'
+              : '') +
+          '</div>'
+        : '<div class="hm-profile-card ' + (proto.cloudSigningIn ? 'loading' : 'clickable') + '" onclick="if(proto.cloudSigningIn)return;proto.cloudSigningIn=true;PreviewShell.rerender();setTimeout(()=>{proto.cloudSigningIn=false;proto.cloudSysOff=false;showToast(\'演示：华为账号 Nisec 已登录\')},1100)">' +
+            '<div class="hm-avatar-lg guest"><svg viewBox="0 0 48 48" width="52" height="52"><use href="#brand-huawei"/></svg></div>' +
+            '<div class="row-copy"><div class="hm-profile-name">' + (proto.cloudSigningIn ? '正在连接华为账号…' : '登录华为账号') + '</div><div class="hm-profile-sub">' + (proto.cloudSigningIn ? '正在唤起华为账号授权页，请稍候…' : '登录后可将验证码加密同步至云空间') + '</div></div>' +
+            (proto.cloudSigningIn ? '<span class="hm-spinner"></span>' : ic('right', 'chev')) +
+          '</div>';
+
+      body = subHeader('华为云同步', 'proto.route=\'settings\';PreviewShell.rerender()') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:16px;padding-top:4px">' +
+          topProfileCard +
+          (proto.cloudSysOff
+            ? '<div class="hm-notice-card">' +
+                '<div class="hm-notice-head"><span class="hm-notice-ic">' + ic('alert') + '</span>' +
+                  '<div class="row-copy"><div class="row-title">系统云空间同步未开启</div><div class="row-sub" style="margin-top:4px;line-height:1.5">请先登录华为账号，并在系统「设置 → 华为账号 → 云空间」中打开「知护2FA」开关。</div></div>' +
+                '</div>' +
+                '<div class="hm-sheet-actions" style="margin-top:0">' +
+                  '<button type="button" class="btn-subtle" onclick="proto.cloudSysOff=false;showToast(\'检测通过，已恢复\')">重新检测</button>' +
+                  '<button type="button" class="btn-primary" onclick="proto.cloudSysOff=false;showToast(\'演示：已开启系统云空间开关\')">前往设置</button>' +
+                '</div>' +
+              '</div>'
+            : '<div class="card">' +
+                '<div class="hm-row-plain">' +
+                  '<div class="row-copy"><div class="row-title">云同步</div><div class="row-sub">' + (proto.cloudEnabled ? '上次同步：' + escapeHtml(proto.cloudLastSync) + ' · 数据变更自动同步' : '未开启 · 开启后加密同步至华为云空间') + '</div></div>' +
+                  switchUi(proto.cloudEnabled, toggleAction) +
+                '</div>' +
+                (proto.cloudEnabled
+                  ? '<div class="hm-row-div"></div><div class="hm-action-row clickable" onclick="proto.cloudRev++;proto.cloudLastSync=\'刚刚\';showToast(\'同步完成（v\'+proto.cloudRev+\'）\')">' + ic('refresh') + '<span>立即同步</span></div>'
+                  : '') +
+              '</div>' +
+              radioBlock +
+              (proto.cloudEnabled && proto.cloudMode === 'passphrase_e2ee'
+                ? '<div class="card">' + listRow('key', '修改同步口令', '更换后将用新口令重新加密云端数据', ic('right', 'chev'), { onClick: 'proto.cloudPassDraft=\'\';proto.cloudPassConfirm=\'\';proto.sheet=\'cloudPassSetup\';PreviewShell.rerender()' }) + '</div>'
+                : '')
+          ) +
+          '<div class="hm-footnote" style="text-align:left;padding:0 6px">' +
+            (proto.cloudEnabled && !proto.cloudSysOff
+              ? '关闭云同步开关时，可选择仅停止本机同步或同时清除云端副本，本机数据不受影响。'
+              : '数据保存在你本人的华为云空间，无第三方服务器。本机全部账号均安全保存在硬件加密库中。') +
+          '</div>' +
         '</div></div>';
     } else if (proto.route === 'backup') {
       if (proto.backupSub === 'hub') {
@@ -587,6 +692,7 @@ PreviewShell.mount({
       edit: [proto.editingId ? '编辑账号' : '手动添加账号', 'pages/AccountEditPage.ets'],
       import: ['导入备份与确认', 'pages/ImportPage.ets'],
       settings: ['设置与隐私安全', 'pages/SettingsPage.ets'],
+      cloudSync: ['华为云同步', 'pages/CloudSyncPage.ets'],
       backup: ['备份与迁移中心', 'pages/BackupHubPage.ets'],
       recycle: ['回收站（30 天保留）', 'pages/RecycleBinPage.ets']
     };

@@ -77,3 +77,22 @@ export {
   diffImportEntries,
   buildImportApplyPlan
 } from './src/main/ets/migration/Deduplicator';
+
+export type {
+  CloudSyncEncMode,
+  DeletedTombstone,
+  CloudVaultSnapshot,
+  CloudPayloadDecodeStatus,
+  CloudPayloadDecodeResult
+} from './src/main/ets/sync/VaultSyncPayload';
+export {
+  CLOUD_SYNC_SCHEMA_VERSION,
+  CLOUD_VAULT_ID,
+  MIN_CLOUD_SYNC_PASSPHRASE_LENGTH,
+  inspectCloudPayloadMode,
+  encodeCloudVaultPayload,
+  decodeCloudVaultPayload
+} from './src/main/ets/sync/VaultSyncPayload';
+
+export type { VaultMergeResult } from './src/main/ets/sync/VaultSyncMerger';
+export { mergeCloudVaultSnapshots } from './src/main/ets/sync/VaultSyncMerger';

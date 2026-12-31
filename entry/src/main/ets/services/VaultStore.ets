@@ -3,8 +3,20 @@ import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
-import type { OtpAccount, OtpEntryInput } from '@zerokey/core';
+import {
+  CLOUD_SYNC_SCHEMA_VERSION,
+  mergeCloudVaultSnapshots
+} from '@zerokey/core';
+import type {
+  CloudSyncEncMode,
+  CloudVaultSnapshot,
+  DeletedTombstone,
+  OtpAccount,
+  OtpEntryInput
+} from '@zerokey/core';
 import { AuthService } from './AuthService';
+import { CloudSyncConfigState, CloudSyncHealth, CloudSyncService } from './CloudSyncService';
+import { HuaweiAccountProfile, HuaweiAccountService, HuaweiSignInResult } from './HuaweiAccountService';
 import { HuksKeyService } from './HuksKeyService';
 import { NativeCryptoProvider } from './NativeCryptoProvider';
 import { PersistentAssetStore } from './PersistentAssetStore';
@@ -15,6 +27,7 @@ import { VaultRepository } from './VaultRepository';
 const SETTINGS_PREF = 'zerokey_user_settings';
 const KEY_CUSTOM_GROUPS = 'custom_groups_v1';
 const KEY_DEFAULT_GROUP_DISMISSED = 'default_group_dismissed_v1';
+const KEY_DELETED_TOMBSTONES = 'deleted_tombstones_v1';
 export const DEFAULT_GROUP_NAME = '默认分组';
 
 export type VaultLoadState = 'loading' | 'ready' | 'error';
@@ -51,6 +64,8 @@ export class VaultStore {
   readonly scan: ScanService = new ScanService();
   readonly transfer: TransferService = new TransferService();
   readonly assetStore: PersistentAssetStore = new PersistentAssetStore();
+  readonly huaweiAccount: HuaweiAccountService = new HuaweiAccountService();
+  readonly cloudSync: CloudSyncService = new CloudSyncService(this.crypto, this.huks);
 
   private context: common.Context | null = null;
   private mainWindow: window.Window | null = null;
@@ -63,6 +78,7 @@ export class VaultStore {
   private trashAccounts: OtpAccount[] = [];
   private savedGroups: string[] = [];
   private defaultGroupDismissed: boolean = false;
+  private deletedTombstones: DeletedTombstone[] = [];
   private initialized: boolean = false;
   private backgroundAtMs: number = 0;
   private externalSystemFlowActive: boolean = false;
@@ -72,12 +88,20 @@ export class VaultStore {
   private lockCycleEpoch: number = 0;
   private lastAutoPromptedLockEpoch: number = -1;
   private revisionSeq: number = 0;
+  private cloudRevisionSeq: number = 0;
+  private cloudSyncTimer: number = -1;
+  private isCloudSyncRunning: boolean = false;
   private lastRenamedFrom: string = '';
   private lastRenamedTo: string = '';
 
   private bumpVaultRevision(): void {
     this.revisionSeq++;
     AppStorage.setOrCreate<number>('vaultRevision', this.revisionSeq);
+  }
+
+  private bumpCloudSyncRevision(): void {
+    this.cloudRevisionSeq++;
+    AppStorage.setOrCreate<number>('cloudSyncRevision', this.cloudRevisionSeq);
   }
 
   consumeLastGroupRename(): [string, string] | null {
@@ -111,12 +135,26 @@ export class VaultStore {
       await this.repo.init(context);
       await this.refreshAccounts();
       await this.reconcilePersistentAssets();
+      await this.huaweiAccount.init(context);
+      await this.cloudSync.init(context);
+      this.cloudSync.setRemoteChangeHandler(() => {
+        this.syncWithHuaweiCloud(false);
+      });
       this.initialized = true;
       if (this.settings.biometricLockEnabled) {
         this.lockCycleEpoch++;
       }
       AppStorage.setOrCreate<boolean>('isVaultLocked', this.settings.biometricLockEnabled);
       AppStorage.setOrCreate<string>('vaultLoadState', 'ready');
+      this.bumpCloudSyncRevision();
+
+      // Non-blocking background refresh of Huawei ID profile & cloud sync
+      this.huaweiAccount.trySilentRefresh(context).then(() => {
+        this.bumpCloudSyncRevision();
+      }).catch(() => {});
+      if (this.cloudSync.getState().enabled && this.cloudSync.getState().supported) {
+        this.syncWithHuaweiCloud(false);
+      }
     } catch (err) {
       const biz = err as BusinessError;
       const codeStr = biz && biz.code !== undefined ? `(${biz.code}) ` : '';
@@ -188,16 +226,28 @@ export class VaultStore {
 
   onEnterForeground(): void {
     AppStorage.setOrCreate<boolean>('isBackgroundBlur', false);
-    if (this.externalSystemFlowActive || !this.settings.biometricLockEnabled) {
+    if (this.externalSystemFlowActive) {
       return;
     }
-    const elapsedSec = (Date.now() - this.backgroundAtMs) / 1000;
-    if (this.backgroundAtMs > 0 && elapsedSec >= this.settings.lockTimeoutSeconds) {
-      this.huks.clearMemoryCache();
-      this.clearImportSession();
-      this.bumpSensitiveClearEpoch();
-      this.lockCycleEpoch++;
-      AppStorage.setOrCreate<boolean>('isVaultLocked', true);
+    if (this.settings.biometricLockEnabled) {
+      const elapsedSec = (Date.now() - this.backgroundAtMs) / 1000;
+      if (this.backgroundAtMs > 0 && elapsedSec >= this.settings.lockTimeoutSeconds) {
+        this.huks.clearMemoryCache();
+        this.clearImportSession();
+        this.bumpSensitiveClearEpoch();
+        this.lockCycleEpoch++;
+        AppStorage.setOrCreate<boolean>('isVaultLocked', true);
+      }
+    }
+    const cloudSt = this.cloudSync.getState();
+    if (
+      this.initialized &&
+      cloudSt.enabled &&
+      cloudSt.supported &&
+      cloudSt.health !== 'needs_passphrase' &&
+      Date.now() - cloudSt.lastSyncAt > 60_000
+    ) {
+      this.syncWithHuaweiCloud(false);
     }
   }
 
@@ -277,6 +327,24 @@ export class VaultStore {
       this.savedGroups = [];
     }
     this.defaultGroupDismissed = (await pref.get(KEY_DEFAULT_GROUP_DISMISSED, false)) as boolean;
+    const rawTombstones = (await pref.get(KEY_DELETED_TOMBSTONES, '[]')) as string;
+    try {
+      const parsedT = JSON.parse(rawTombstones) as DeletedTombstone[];
+      this.deletedTombstones = Array.isArray(parsedT) ? parsedT : [];
+    } catch {
+      this.deletedTombstones = [];
+    }
+  }
+
+  private async persistTombstones(): Promise<void> {
+    if (!this.context) {
+      return;
+    }
+    const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
+    this.deletedTombstones = this.deletedTombstones.filter((t: DeletedTombstone) => t.deletedAt >= cutoff);
+    const pref = await preferences.getPreferences(this.context, SETTINGS_PREF);
+    await pref.put(KEY_DELETED_TOMBSTONES, JSON.stringify(this.deletedTombstones));
+    await pref.flush();
   }
 
   async refreshAccounts(): Promise<void> {
@@ -436,6 +504,7 @@ export class VaultStore {
     }
     await this.persistSavedGroups();
     this.bumpVaultRevision();
+    this.scheduleDebouncedCloudSync();
     return true;
   }
 
@@ -472,6 +541,7 @@ export class VaultStore {
     this.lastRenamedTo = cleaned;
     await this.refreshAccounts();
     await this.assetStore.syncAll(this.accounts.concat(this.trashAccounts), this.savedGroups, this.defaultGroupDismissed);
+    this.scheduleDebouncedCloudSync();
     return true;
   }
 
@@ -485,6 +555,7 @@ export class VaultStore {
     await this.repo.renameGroup(name, fallback);
     await this.refreshAccounts();
     await this.assetStore.syncAll(this.accounts.concat(this.trashAccounts), this.savedGroups, this.defaultGroupDismissed);
+    this.scheduleDebouncedCloudSync();
     return true;
   }
 
@@ -501,12 +572,14 @@ export class VaultStore {
     await this.repo.updateAccount(account, false);
     await this.assetStore.upsertAccount(account);
     await this.refreshAccounts();
+    this.scheduleDebouncedCloudSync();
   }
 
   async addAccount(entry: OtpEntryInput): Promise<OtpAccount> {
     const inserted = await this.repo.insertAccount(entry);
     await this.assetStore.upsertAccount(inserted);
     await this.refreshAccounts();
+    this.scheduleDebouncedCloudSync();
     return inserted;
   }
 
@@ -514,6 +587,7 @@ export class VaultStore {
     await this.repo.updateAccount(account, rewriteSecret);
     await this.assetStore.upsertAccount(account);
     await this.refreshAccounts();
+    this.scheduleDebouncedCloudSync();
   }
 
   async togglePin(account: OtpAccount): Promise<void> {
@@ -521,6 +595,7 @@ export class VaultStore {
     await this.repo.updateAccount(account, false);
     await this.assetStore.upsertAccount(account);
     await this.refreshAccounts();
+    this.scheduleDebouncedCloudSync();
   }
 
   async stepHotp(account: OtpAccount): Promise<void> {
@@ -529,6 +604,7 @@ export class VaultStore {
     account.counter = nextCounter;
     await this.assetStore.upsertAccount(account);
     await this.refreshAccounts();
+    this.scheduleDebouncedCloudSync();
   }
 
   async moveToTrash(id: string): Promise<void> {
@@ -540,6 +616,7 @@ export class VaultStore {
         break;
       }
     }
+    this.scheduleDebouncedCloudSync();
   }
 
   async restoreFromTrash(id: string): Promise<void> {
@@ -551,12 +628,255 @@ export class VaultStore {
         break;
       }
     }
+    this.scheduleDebouncedCloudSync();
   }
 
   async deleteForever(id: string): Promise<void> {
     await this.repo.permanentDelete(id);
     await this.assetStore.removeAccount(id);
+    this.deletedTombstones.push({ id, deletedAt: Date.now() });
+    await this.persistTombstones();
     await this.refreshAccounts();
+    this.scheduleDebouncedCloudSync();
+  }
+
+  // ==================== Huawei Account & Cloud Sync ====================
+
+  getHuaweiAccountProfile(): HuaweiAccountProfile {
+    return this.huaweiAccount.getProfile();
+  }
+
+  getCloudSyncState(): CloudSyncConfigState {
+    return this.cloudSync.getState();
+  }
+
+  getCloudSyncSummaryText(): string {
+    const st = this.cloudSync.getState();
+    if (!st.supported) {
+      return '系统不支持';
+    }
+    if (!st.enabled) {
+      return '未开启';
+    }
+    if (st.health === 'needs_passphrase') {
+      return '待解锁';
+    }
+    if (st.health === 'system_disabled') {
+      return '系统未开';
+    }
+    if (st.health === 'syncing') {
+      return '同步中';
+    }
+    if (st.lastSyncAt > 0) {
+      return st.encMode === 'passphrase_e2ee' ? '已同步 · 独立口令' : '已同步 · 自动加密';
+    }
+    return '已开启';
+  }
+
+  async refreshHuaweiAccountSilently(context?: common.Context): Promise<HuaweiAccountProfile> {
+    const profile = await this.huaweiAccount.trySilentRefresh(context);
+    this.bumpCloudSyncRevision();
+    return profile;
+  }
+
+  async signInHuaweiAccount(context?: common.Context): Promise<HuaweiSignInResult> {
+    this.beginExternalSystemFlow();
+    try {
+      const result = await this.huaweiAccount.signIn(context);
+      this.bumpCloudSyncRevision();
+      return result;
+    } finally {
+      this.endExternalSystemFlow();
+    }
+  }
+
+  private buildLocalSnapshot(): CloudVaultSnapshot {
+    return {
+      schemaVer: CLOUD_SYNC_SCHEMA_VERSION,
+      exportedAt: Date.now(),
+      accounts: this.accounts.concat(this.trashAccounts),
+      groups: this.savedGroups.slice(),
+      defaultGroupDismissed: this.defaultGroupDismissed,
+      tombstones: this.deletedTombstones.slice()
+    };
+  }
+
+  private async applyMergedSnapshotToLocal(merged: CloudVaultSnapshot): Promise<void> {
+    await this.repo.deleteAllAccounts();
+    for (let i = 0; i < merged.accounts.length; i++) {
+      await this.repo.restoreAccountRecord(merged.accounts[i]);
+    }
+    this.savedGroups = merged.groups.slice();
+    this.defaultGroupDismissed = merged.defaultGroupDismissed;
+    this.deletedTombstones = merged.tombstones.slice();
+    await this.persistSavedGroupsToPrefsOnly();
+    await this.persistTombstones();
+    await this.assetStore.wipeAll();
+    await this.assetStore.syncAll(merged.accounts, this.savedGroups, this.defaultGroupDismissed);
+    await this.refreshAccounts();
+  }
+
+  private scheduleDebouncedCloudSync(): void {
+    const st = this.cloudSync.getState();
+    if (!st.enabled || !st.supported || st.health === 'needs_passphrase') {
+      return;
+    }
+    if (this.cloudSyncTimer !== -1) {
+      clearTimeout(this.cloudSyncTimer);
+    }
+    this.cloudSyncTimer = setTimeout(() => {
+      this.cloudSyncTimer = -1;
+      this.syncWithHuaweiCloud(false);
+    }, 1500);
+  }
+
+  async enableCloudSync(mode: CloudSyncEncMode, passphrase?: string): Promise<CloudSyncHealth> {
+    hilog.info(0x0000, 'ZeroKey', 'enableCloudSync mode=%{public}s', mode);
+    if (mode === 'passphrase_e2ee' && passphrase) {
+      await this.cloudSync.saveLocalPassphrase(passphrase);
+    }
+    await this.cloudSync.setEnabledAndMode(true, mode);
+    this.bumpCloudSyncRevision();
+    return this.syncWithHuaweiCloud(true, passphrase);
+  }
+
+  async disableCloudSync(clearCloudCopy: boolean): Promise<void> {
+    hilog.info(0x0000, 'ZeroKey', 'disableCloudSync clearCloudCopy=%{public}s', String(clearCloudCopy));
+    if (this.cloudSyncTimer !== -1) {
+      clearTimeout(this.cloudSyncTimer);
+      this.cloudSyncTimer = -1;
+    }
+    await this.cloudSync.setEnabledAndMode(false, this.cloudSync.getState().encMode);
+    if (clearCloudCopy) {
+      await this.cloudSync.clearCloudCopy();
+    }
+    this.bumpCloudSyncRevision();
+  }
+
+  async switchCloudEncMode(mode: CloudSyncEncMode, passphrase?: string): Promise<CloudSyncHealth> {
+    const st = this.cloudSync.getState();
+    if (!st.enabled) {
+      await this.cloudSync.setEnabledAndMode(false, mode);
+      this.bumpCloudSyncRevision();
+      return this.cloudSync.getState().health;
+    }
+    if (mode === 'passphrase_e2ee' && passphrase) {
+      await this.cloudSync.saveLocalPassphrase(passphrase);
+    } else if (mode === 'cloud_auto') {
+      await this.cloudSync.clearLocalPassphrase();
+    }
+    await this.cloudSync.setEnabledAndMode(true, mode);
+    this.cloudSync.setHealth('syncing');
+    this.bumpCloudSyncRevision();
+    try {
+      const localSnap = this.buildLocalSnapshot();
+      const health = await this.cloudSync.pushSnapshot(localSnap, mode, passphrase);
+      this.bumpCloudSyncRevision();
+      return health;
+    } catch (err) {
+      this.cloudSync.setHealth('error', '切换加密模式同步失败');
+      this.bumpCloudSyncRevision();
+      return 'error';
+    }
+  }
+
+  async changeCloudPassphrase(newPassphrase: string): Promise<CloudSyncHealth> {
+    return this.switchCloudEncMode('passphrase_e2ee', newPassphrase);
+  }
+
+  async unlockRemoteCloudVault(passphrase: string): Promise<CloudSyncHealth> {
+    this.cloudSync.setHealth('syncing');
+    this.bumpCloudSyncRevision();
+    const pull = await this.cloudSync.pullAndDecode(passphrase);
+    if (pull.health !== 'synced' || !pull.decoded || !pull.decoded.snapshot) {
+      this.bumpCloudSyncRevision();
+      return pull.health;
+    }
+    await this.cloudSync.saveLocalPassphrase(passphrase);
+    await this.cloudSync.setEnabledAndMode(true, 'passphrase_e2ee');
+    const localSnap = this.buildLocalSnapshot();
+    const mergeRes = mergeCloudVaultSnapshots(localSnap, pull.decoded.snapshot, Date.now());
+    if (mergeRes.localChanged) {
+      await this.applyMergedSnapshotToLocal(mergeRes.merged);
+    }
+    if (mergeRes.remoteNeedsPush) {
+      const pushHealth = await this.cloudSync.pushSnapshot(mergeRes.merged, 'passphrase_e2ee', passphrase);
+      this.bumpCloudSyncRevision();
+      return pushHealth;
+    }
+    this.cloudSync.setHealth('synced');
+    this.bumpCloudSyncRevision();
+    return 'synced';
+  }
+
+  async overwriteRemoteWithLocal(mode: CloudSyncEncMode, passphrase?: string): Promise<CloudSyncHealth> {
+    if (mode === 'passphrase_e2ee' && passphrase) {
+      await this.cloudSync.saveLocalPassphrase(passphrase);
+    } else if (mode === 'cloud_auto') {
+      await this.cloudSync.clearLocalPassphrase();
+    }
+    await this.cloudSync.setEnabledAndMode(true, mode);
+    this.cloudSync.setHealth('syncing');
+    this.bumpCloudSyncRevision();
+    const health = await this.cloudSync.pushSnapshot(this.buildLocalSnapshot(), mode, passphrase);
+    this.bumpCloudSyncRevision();
+    return health;
+  }
+
+  async syncWithHuaweiCloud(userInitiated: boolean, overridePassphrase?: string): Promise<CloudSyncHealth> {
+    const st = this.cloudSync.getState();
+    if (!st.enabled) {
+      return st.health;
+    }
+    if (this.isCloudSyncRunning) {
+      return 'syncing';
+    }
+    this.isCloudSyncRunning = true;
+    this.cloudSync.setHealth('syncing');
+    this.bumpCloudSyncRevision();
+    try {
+      const pull = await this.cloudSync.pullAndDecode(overridePassphrase);
+      if (!this.cloudSync.getState().enabled) {
+        this.bumpCloudSyncRevision();
+        return this.cloudSync.getState().health;
+      }
+      if (pull.health === 'needs_passphrase' || pull.health === 'system_disabled' || pull.health === 'unsupported') {
+        this.bumpCloudSyncRevision();
+        return pull.health;
+      }
+      if (pull.health === 'error' && !userInitiated) {
+        this.bumpCloudSyncRevision();
+        return 'error';
+      }
+
+      const localSnap = this.buildLocalSnapshot();
+      const targetMode = this.cloudSync.getState().encMode;
+      if (pull.decoded && pull.decoded.snapshot) {
+        const mergeRes = mergeCloudVaultSnapshots(localSnap, pull.decoded.snapshot, Date.now());
+        if (mergeRes.localChanged) {
+          await this.applyMergedSnapshotToLocal(mergeRes.merged);
+        }
+        const remoteModeDiffers = pull.row !== null && pull.row.encMode !== targetMode;
+        if (mergeRes.remoteNeedsPush || remoteModeDiffers || userInitiated) {
+          const pushHealth = await this.cloudSync.pushSnapshot(mergeRes.merged, targetMode, overridePassphrase);
+          this.bumpCloudSyncRevision();
+          return pushHealth;
+        }
+        this.cloudSync.setHealth('synced');
+        this.bumpCloudSyncRevision();
+        return 'synced';
+      }
+
+      const pushHealth = await this.cloudSync.pushSnapshot(localSnap, targetMode, overridePassphrase);
+      this.bumpCloudSyncRevision();
+      return pushHealth;
+    } catch (err) {
+      this.cloudSync.setHealth('error', '云同步遇到异常，请稍后重试');
+      this.bumpCloudSyncRevision();
+      return 'error';
+    } finally {
+      this.isCloudSyncRunning = false;
+    }
   }
 
   async wipeAllLocalData(): Promise<void> {
@@ -566,6 +886,13 @@ export class VaultStore {
     this.trashAccounts = [];
     this.savedGroups = [];
     this.defaultGroupDismissed = false;
+    this.deletedTombstones = [];
+    if (this.cloudSyncTimer !== -1) {
+      clearTimeout(this.cloudSyncTimer);
+      this.cloudSyncTimer = -1;
+    }
+    await this.cloudSync.wipeLocalMetaOnly();
+    await this.huaweiAccount.clearCache();
     this.clearImportSession();
     this.lastAddedAccountId = '';
 
@@ -588,5 +915,6 @@ export class VaultStore {
     AppStorage.setOrCreate<string>('vaultLoadError', '');
     this.bumpSensitiveClearEpoch();
     this.bumpVaultRevision();
+    this.bumpCloudSyncRevision();
   }
 }

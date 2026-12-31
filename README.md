@@ -1,11 +1,11 @@
 # 知护2FA
 
-专为纯血鸿蒙（HarmonyOS 5 / 6 / 7，API 12+）打造的**零联网、纯本地离线**两步验证器（Two-Factor Authentication）。
+专为纯血鸿蒙（HarmonyOS 5 / 6 / 7，API 12+）打造的**本地优先、零第三方服务器**两步验证器（Two-Factor Authentication），支持通过华为云空间跨设备加密同步。
 
 - **应用名称**：`知护2FA`
 - **包名（BundleName）**：`io.github.zhihuihu.zerokey`
-- **最低兼容版本**：`HarmonyOS 5.0.0 (API 12)`，支持鸿蒙 5 / 6 / 7
-- **隐私原则**：不申请任何网络权限（无 `ohos.permission.INTERNET`），所有账号密钥仅加密保存在本机设备。
+- **最低兼容版本**：`HarmonyOS 5.0.0 (API 12)`，支持鸿蒙 5 / 6 / 7（华为云同步需 HarmonyOS 6.1.0+ 及云空间 6.3.0+，低版本平滑降级纯本地运行）
+- **隐私原则**：不连接任何第三方服务器；核心密钥采用 HUKS 硬件信封 + `S4` 本地加密库保护，云同步直接存入用户本人的华为云空间（支持端到端独立同步口令）。
 
 ---
 
@@ -17,9 +17,10 @@
 - 倒计时最后 5 秒提醒并显示**下一码预览**，轻触卡片一键复制当前验证码。
 - 原生鸿蒙动效体验：数字翻转过渡、弹性回弹列表、长按悬浮上下文菜单与平滑环形倒计时进度。
 
-### 2. 本地安全架构
+### 2. 本地安全架构与华为云同步
 - **HUKS 硬件信封加密**：在系统安全环境（TEE）内生成不可导出的 AES-256-GCM 主密钥（KEK）包裹数据密钥（DEK）。
 - **双重本地加密**：ArkData RDB 开启 `S4` 级加密存储，每条令牌的 `secret` 使用独立随机 IV 进行 AES-256-GCM 加密。
+- **华为云同步（双加密模式可选）**：通过鸿蒙原生 ArkData 端云协同对接用户本人的华为云空间（`zhihu_cloud_sync` → `EncryptedVault`），兼容 **免口令自动同步**（云空间 `Encrypted String` 自动加密）与 **独立同步口令**（端侧 PBKDF2-HMAC-SHA256 + AES-256-GCM 零知识加密），支持跨设备确定性合并去重、HOTP 计数器防回退与 90 天永久删除墓碑同步。
 - **本机防护选项**：支持应用锁（人脸/指纹/设备锁屏密码）及可配置自动锁定超时、屏幕防截屏保护（`PRIVACY_WINDOW`，默认关闭可按需开启）、回收站 30 天误删恢复与一键清空本地数据。
 
 ### 3. 账号管理与品牌图标
@@ -50,7 +51,7 @@
 无需安装鸿蒙 APP，直接在浏览器打开本地 HTML 即可查看当前版本的全部界面、深浅色模式与交互原型：
 
 - **UI 设计规范文档**：[design/UI_DESIGN.md](./design/UI_DESIGN.md)
-- **全量离线 UI 预览页**：[design/ui-preview.html](./design/ui-preview.html)（按模块拆分为 9 个无滚动条一屏页面，支持顶部快捷切换、浅色 / OLED 深色与真机交互原型）
+- **全量离线 UI 预览页**：[design/ui-preview.html](./design/ui-preview.html)（按模块拆分为 10 个无滚动条一屏页面，支持顶部快捷切换、浅色 / OLED 深色与真机交互原型）
 - **AI 协作与 UI 审核规范**：[AGENTS.md](./AGENTS.md)（任何 UI 改动须先更新 HTML 预览页并经审核确认后再修改 ArkUI 代码）
 
 ---
@@ -67,13 +68,14 @@
 │       ├── models/          # 领域模型 & 内置 44+ 品牌视觉匹配规则
 │       ├── crypto/          # Base32/Base64/UTF-8 · SHA1/256/512 · HMAC · Scrypt · TOTP/HOTP/Steam
 │       ├── protocol/        # otpauth:// 与 Google Migration Protobuf 编解码
-│       └── migration/       # 加密/明文备份 · Aegis · 2FAS · Bitwarden · 1Password · 通用 JSON · 去重
+│       ├── migration/       # 加密/明文备份 · Aegis · 2FAS · Bitwarden · 1Password · 通用 JSON · 去重
+│       └── sync/            # 华为云同步双加密载荷编解码与确定性合并引擎
 ├── entry/                   # 纯血鸿蒙主应用 HAP（Stage 模型，API 12+）
 │   └── src/main/ets/
 │       ├── entryability/    # 应用生命周期、沉浸式窗口与隐私保护模式
-│       ├── services/        # HUKS / CryptoArchitectureKit / RDB / UserAuth / ScanKit / FileKit
+│       ├── services/        # HUKS / CryptoArchitectureKit / RDB / CloudSync / AccountKit / UserAuth / ScanKit / FileKit
 │       ├── components/      # OtpCard / BrandIconResolver / GroupManagerView / LockOverlay / SheetHeader
-│       ├── pages/           # 首页 / 添加与编辑 / 备份与迁移 / 导入预览 / 回收站 / 设置
+│       ├── pages/           # 首页 / 添加与编辑 / 备份与迁移 / 导入预览 / 回收站 / 设置 / 华为云同步
 │       └── theme/           # 浅色与深色模式主题系统
 ├── scripts/                 # 品牌图标生成与本地测试加载脚本
 └── tests/                   # Node.js 单元测试（不依赖 DevEco Studio）

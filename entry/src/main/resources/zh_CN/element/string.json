@@ -19,6 +19,10 @@
     {
       "name": "perm_persistent_data_reason",
       "value": "用于将两步验证密钥安全持久化至系统关键资产库，防止误卸载后丢失数据。"
+    },
+    {
+      "name": "perm_internet_reason",
+      "value": "仅用于华为账号官方登录授权及展示当前同步账号的头像昵称，不连接任何第三方服务器。"
     }
   ]
 }

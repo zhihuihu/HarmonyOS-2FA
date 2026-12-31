@@ -22,9 +22,10 @@ window.PREVIEW_PAGES = [
   { id: 'account-edit', label: '3 添加/编辑', rootHref: 'pages/account-edit.html', subHref: 'account-edit.html' },
   { id: 'import', label: '4 导入备份', rootHref: 'pages/import.html', subHref: 'import.html' },
   { id: 'settings', label: '5 设置', rootHref: 'pages/settings.html', subHref: 'settings.html' },
-  { id: 'backup', label: '6 备份迁移', rootHref: 'pages/backup.html', subHref: 'backup.html' },
-  { id: 'recycle-lock', label: '7 回收站/锁屏', rootHref: 'pages/recycle-lock.html', subHref: 'recycle-lock.html' },
-  { id: 'design-system', label: '8 视觉规范', rootHref: 'pages/design-system.html', subHref: 'design-system.html' },
+  { id: 'cloud-sync', label: '6 华为云同步', rootHref: 'pages/cloud-sync.html', subHref: 'cloud-sync.html' },
+  { id: 'backup', label: '7 备份迁移', rootHref: 'pages/backup.html', subHref: 'backup.html' },
+  { id: 'recycle-lock', label: '8 回收站/锁屏', rootHref: 'pages/recycle-lock.html', subHref: 'recycle-lock.html' },
+  { id: 'design-system', label: '9 视觉规范', rootHref: 'pages/design-system.html', subHref: 'design-system.html' },
   { id: 'prototype', label: '▶ 交互原型', rootHref: 'pages/prototype.html', subHref: 'prototype.html', isProto: true }
 ];
 

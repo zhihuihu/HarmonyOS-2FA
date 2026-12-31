@@ -19,6 +19,10 @@
     {
       "name": "perm_persistent_data_reason",
       "value": "Used to store encrypted 2FA credentials in the system Asset Store so they can be restored after accidental uninstallation."
+    },
+    {
+      "name": "perm_internet_reason",
+      "value": "Used only for official Huawei Account sign-in authorization and displaying your Huawei Account profile in Huawei Cloud Sync."
     }
   ]
 }

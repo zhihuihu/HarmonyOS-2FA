@@ -24,10 +24,12 @@ struct SettingsPage {
   @StorageLink('safeBottomVp') safeBottomVp: number = 24;
   @StorageLink('isVaultLocked') isVaultLocked: boolean = false;
   @StorageLink('vaultRevision') @Watch('syncState') vaultRevision: number = 0;
+  @StorageLink('cloudSyncRevision') @Watch('syncState') cloudSyncRevision: number = 0;
 
   @State settings: AppSettings = this.store.getSettings();
   @State trashCount: number = this.store.getTrashAccounts().length;
   @State groupCount: number = this.store.getAllGroups().length;
+  @State cloudSyncSummary: string = this.store.getCloudSyncSummaryText();
   @State showGroupManagerSheet: boolean = false;
   @State showAppLockSheet: boolean = false;
   @State showAboutSheet: boolean = false;
@@ -68,6 +70,7 @@ struct SettingsPage {
     this.settings = this.store.getSettings();
     this.trashCount = this.store.getTrashAccounts().length;
     this.groupCount = this.store.getAllGroups().length;
+    this.cloudSyncSummary = this.store.getCloudSyncSummaryText();
   }
 
   private palette(): ThemePalette {
@@ -319,7 +322,7 @@ struct SettingsPage {
         .fontSize(12)
         .fontColor(this.palette().textSecondary)
 
-      Text('纯本地两步验证器，无网络权限，所有密钥仅保存在本机。')
+      Text('本地优先的两步验证器，数据采用硬件加密保护，支持通过系统华为云空间安全同步。')
         .fontSize(13)
         .fontColor(this.palette().textSecondary)
         .textAlign(TextAlign.Center)
@@ -374,6 +377,31 @@ struct SettingsPage {
                 .padding({ left: 4 })
 
               Column({ space: 0 }) {
+                Row({ space: 14 }) {
+                  SymbolGlyph($r('sys.symbol.cloud'))
+                    .fontSize(20)
+                    .fontColor([this.palette().textPrimary])
+                    .width(24)
+                  Column({ space: 2 }) {
+                    Text('华为云同步').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
+                    Text('跨设备加密同步，存于华为云空间').fontSize(12).fontColor(this.palette().textSecondary)
+                  }
+                  .alignItems(HorizontalAlign.Start)
+                  .layoutWeight(1)
+                  Text(this.cloudSyncSummary)
+                    .fontSize(13)
+                    .fontColor(this.palette().textSecondary)
+                    .margin({ right: 2 })
+                  SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
+                }
+                .width('100%')
+                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
+                .onClick(() => {
+                  this.getUIContext().getRouter().pushUrl({ url: 'pages/CloudSyncPage' });
+                })
+
+                Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
+
                 Row({ space: 14 }) {
                   SymbolGlyph($r('sys.symbol.doc_text'))
                     .fontSize(20)

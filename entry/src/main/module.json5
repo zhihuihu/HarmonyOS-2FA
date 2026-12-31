@@ -10,6 +10,12 @@
     "deliveryWithInstall": true,
     "installationFree": false,
     "pages": "$profile:main_pages",
+    "metadata": [
+      {
+        "name": "client_id",
+        "value": "6917624618129795779"
+      }
+    ],
     "abilities": [
       {
         "name": "EntryAbility",
@@ -49,6 +55,16 @@
       {
         "name": "ohos.permission.STORE_PERSISTENT_DATA",
         "reason": "$string:perm_persistent_data_reason",
+        "usedScene": {
+          "abilities": [
+            "EntryAbility"
+          ],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.INTERNET",
+        "reason": "$string:perm_internet_reason",
         "usedScene": {
           "abilities": [
             "EntryAbility"

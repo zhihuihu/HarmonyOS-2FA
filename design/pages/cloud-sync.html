@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>try{const s=localStorage.getItem('zhihu2fa-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>知护2FA UI预览 · 6. 华为云同步</title>
+<link rel="stylesheet" href="../assets/preview-base.css">
+</head>
+<body>
+<header id="topbar" class="topbar"></header>
+<main id="stage" class="stage"><div id="stage-canvas" class="stage-canvas"></div></main>
+<script src="../assets/preview-icons.js"></script>
+<script src="../assets/preview-common.js"></script>
+<script>
+PreviewShell.mount({
+  pageId: 'cloud-sync',
+  sourceFile: 'pages/CloudSyncPage.ets',
+  subTabs: ['未开启、已同步主页与口令设置', '换机解锁、开关引导与版本降级'],
+  render(canvas, isDark, tab) {
+    const pCls = isDark ? 'dark' : '';
+
+    const profileCard = (opts) => {
+      if (!opts.loggedIn) {
+        return '<div class="hm-profile-card' + (opts.signingIn ? ' loading' : '') + '">' +
+          '<div class="hm-avatar-lg guest"><svg viewBox="0 0 48 48" width="52" height="52"><use href="#brand-huawei"/></svg></div>' +
+          '<div class="row-copy"><div class="hm-profile-name">' + (opts.signingIn ? '正在连接华为账号…' : '登录华为账号') + '</div><div class="hm-profile-sub">' + escapeHtml(opts.sub) + '</div></div>' +
+          (opts.signingIn ? '<span class="hm-spinner" aria-label="加载中"></span>' : ic('right', 'chev')) +
+        '</div>';
+      }
+      const badgeHtml = opts.statusText
+        ? '<span class="hm-sync-status ' + (opts.statusTone || '') + '">' + (opts.statusDot ? '<span class="hm-sync-dot"></span>' : '') + escapeHtml(opts.statusText) + '</span>'
+        : '';
+      return '<div class="hm-profile-card">' +
+        '<div class="hm-avatar-lg">N<span class="hm-avatar-hw"><svg viewBox="0 0 48 48"><use href="#brand-huawei"/></svg></span></div>' +
+        '<div class="row-copy"><div class="hm-profile-name">Nisec</div><div class="hm-profile-sub">' + escapeHtml(opts.sub) + '</div></div>' +
+        badgeHtml +
+      '</div>';
+    };
+
+    const radioModeCard = (mode) =>
+      '<div><span class="sec-label">加密方式</span><div class="card">' +
+        '<div class="hm-radio-row">' +
+          '<div class="row-copy"><div class="row-title">免口令自动同步</div><div class="row-sub">由华为云空间自动加密，换机登录同一华为账号即可恢复</div></div>' +
+          '<span class="hm-radio' + (mode === 'cloud_auto' ? ' checked' : '') + '"></span>' +
+        '</div>' +
+        '<div class="hm-row-div"></div>' +
+        '<div class="hm-radio-row">' +
+          '<div class="row-copy"><div class="row-title">独立同步口令</div><div class="row-sub">叠加端到端加密，仅凭口令可解开，换机需验证口令</div></div>' +
+          '<span class="hm-radio' + (mode === 'passphrase_e2ee' ? ' checked' : '') + '"></span>' +
+        '</div>' +
+      '</div></div>';
+
+    if (tab === 0) {
+      const f1 = phoneWrap(
+        subHeader('华为云同步') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:16px;padding-top:4px">' +
+          profileCard({ loggedIn: true, sub: '华为账号 · 已登录', statusText: '' }) +
+          '<div class="card">' +
+            '<div class="hm-row-plain">' +
+              '<div class="row-copy"><div class="row-title">云同步</div><div class="row-sub">未开启 · 开启后加密同步至华为云空间</div></div>' +
+              switchUi(false) +
+            '</div>' +
+          '</div>' +
+          radioModeCard('cloud_auto') +
+          '<div class="hm-footnote" style="text-align:left;padding:0 6px">数据保存在你本人的华为云空间，无第三方服务器。开启前请确保系统「设置 → 华为账号 → 云空间」中「知护2FA」已打开。</div>' +
+        '</div></div>',
+        pCls
+      );
+
+      const syncedBody = (mode) =>
+        subHeader('华为云同步') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:16px;padding-top:4px">' +
+          profileCard({ loggedIn: true, sub: '华为账号 · 9 个账号 · 5 个分组', statusText: '已同步', statusDot: true }) +
+          '<div class="card">' +
+            '<div class="hm-row-plain">' +
+              '<div class="row-copy"><div class="row-title">云同步</div><div class="row-sub">上次同步：刚刚 · 数据变更自动同步</div></div>' +
+              switchUi(true) +
+            '</div>' +
+            '<div class="hm-row-div"></div>' +
+            '<div class="hm-action-row">' + ic('refresh') + '<span>立即同步</span></div>' +
+          '</div>' +
+          radioModeCard(mode) +
+          (mode === 'passphrase_e2ee'
+            ? '<div class="card">' +
+                listRow('key', '修改同步口令', '更换后将用新口令重新加密云端数据') +
+              '</div>'
+            : '') +
+          '<div class="hm-footnote" style="text-align:left;padding:0 6px">关闭云同步开关时，可选择仅停止本机同步或同时清除云端副本，本机数据不受影响。</div>' +
+        '</div></div>';
+
+      const f2 = phoneWrap(syncedBody('passphrase_e2ee'), pCls);
+
+      const f3 = phoneWrap(
+        syncedBody('cloud_auto'),
+        pCls,
+        '<div class="sheet-scrim"><div class="sheet-box">' +
+          sheetHeader('设置同步口令', '用于端到端加密云端数据') +
+          '<div class="field-grp"><span class="field-label">同步口令（至少 8 位）</span><div class="field-input"><span>••••••••••••</span><span style="color:var(--text-secondary)">' + ic('eye') + '</span></div></div>' +
+          '<div class="field-grp"><span class="field-label">确认同步口令</span><div class="field-input"><span>••••••••••••</span><span style="color:var(--text-secondary)">' + ic('eye') + '</span></div></div>' +
+          '<div class="hm-inline-note">' + ic('alert') + '<span>口令仅保存在本机安全芯片，不会上传云端。请务必牢记，遗忘后将无法解密云端历史数据。</span></div>' +
+          '<div class="hm-sheet-actions"><button type="button" class="btn-subtle">取消</button><button type="button" class="btn-primary">确认</button></div>' +
+        '</div></div>'
+      );
+
+      canvas.innerHTML =
+        fig(f1, '01 · 未开启 · 已登录华为账号', '首卡纯展示华为账号「已登录」（不可误触重登），开关状态归属下方云同步卡') +
+        fig(f2, '02 · 已开启 · 极简同步页', '开关与立即同步合一卡，加密方式单选纯粹，修改口令独立成卡') +
+        fig(f3, '03 · 设置独立同步口令', '鸿蒙标准半模态，无冗余色块，底部双胶囊确认');
+    } else {
+      const unlockBase =
+        subHeader('华为云同步') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:16px;padding-top:4px">' +
+          profileCard({ loggedIn: true, sub: '云端发现 9 个端到端加密账号', statusText: '待解锁', statusTone: 'warn', statusDot: true }) +
+          '<div class="card">' +
+            '<div class="hm-row-plain">' +
+              '<div class="row-copy"><div class="row-title">云同步</div><div class="row-sub">上次更新于 14:20 · 验证口令后自动合并</div></div>' +
+              switchUi(true) +
+            '</div>' +
+          '</div>' +
+        '</div></div>';
+
+      const f4 = phoneWrap(
+        unlockBase,
+        pCls,
+        '<div class="sheet-scrim"><div class="sheet-box">' +
+          sheetHeader('输入同步口令', '解锁 Nisec 云空间的 9 个加密账号并合并到本机') +
+          '<div class="field-grp"><span class="field-label">同步口令</span><div class="field-input"><span>••••••••••••</span><span style="color:var(--text-secondary)">' + ic('eye') + '</span></div></div>' +
+          '<div class="hm-sheet-actions"><button type="button" class="btn-subtle">取消</button><button type="button" class="btn-primary">解锁并同步</button></div>' +
+          '<button type="button" class="btn-ghost-primary" style="color:var(--danger);height:34px;font-size:13px">忘记口令？用本机数据重置云端</button>' +
+        '</div></div>'
+      );
+
+      const f5 = phoneWrap(
+        subHeader('华为云同步') +
+        '<div class="scroll-area"><div style="display:flex;flex-direction:column;gap:16px;padding-top:4px">' +
+          profileCard({ loggedIn: false, signingIn: true, sub: '正在唤起华为账号授权页，请稍候…' }) +
+          '<div class="hm-notice-card">' +
+            '<div class="hm-notice-head">' +
+              '<span class="hm-notice-ic">' + ic('alert') + '</span>' +
+              '<div class="row-copy"><div class="row-title">系统云空间同步未开启</div><div class="row-sub" style="margin-top:4px;line-height:1.5">请先登录华为账号，并在系统「设置 → 华为账号 → 云空间」中打开「知护2FA」开关。</div></div>' +
+            '</div>' +
+            '<div class="hm-sheet-actions" style="margin-top:0">' +
+              '<button type="button" class="btn-subtle">重新检测</button>' +
+              '<button type="button" class="btn-primary">前往设置</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="hm-footnote" style="text-align:left;padding:0 6px">本机 9 个账号仍安全保存在硬件加密库中，不受离线状态影响。</div>' +
+        '</div></div>',
+        pCls
+      );
+
+      const f6 = phoneWrap(
+        subHeader('华为云同步') +
+        '<div class="center-state" style="padding-bottom:96px">' +
+          '<div class="hm-cloud-orb muted" style="width:64px;height:64px;border-radius:20px">' + ic('cloud-off') + '</div>' +
+          '<h3 style="font-size:17px">当前系统暂不支持华为云同步</h3>' +
+          '<p style="max-width:270px">华为云空间同步需升级至 HarmonyOS 6.1.0 及以上，且云空间版本不低于 6.3.0。本地全部功能均可正常离线使用。</p>' +
+          '<button type="button" class="hm-pill-btn" style="height:40px;padding:0 22px;border-radius:20px;font-size:13.5px;margin-top:8px">使用备份与迁移文件</button>' +
+        '</div>',
+        pCls
+      );
+
+      canvas.innerHTML =
+        fig(f4, '04 · 换机解锁云端数据', '首卡显示当前华为账号与待解锁状态，弹出原生口令验证') +
+        fig(f5, '05 · 唤起授权加载过渡 & 开关引导', '点击登录立即切换「正在连接华为账号…」与加载圈防重复点击') +
+        fig(f6, '06 · 低版本系统降级态', '鸿蒙原生居中空态排版，直接提供备份文件迁移入口');
+    }
+  }
+});
+</script>
+</body>
+</html>

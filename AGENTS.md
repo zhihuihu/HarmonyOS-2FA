@@ -20,8 +20,8 @@
 ### 1.2 UI 唯一真源（Source of Truth）
 | 文件 / 目录 | 用途 |
 | :--- | :--- |
-| [design/ui-preview.html](design/ui-preview.html) | **离线 UI 预览总入口（首页）**。双击即可在浏览器无滚动条全屏打开，顶部导航栏可直接切换全部 9 个子页面、深浅色与真机交互原型，**无需安装鸿蒙 APP**。 |
-| `design/pages/*.html` | **按模块拆分的独立页面预览**：`add-groups.html`（添加与分组）、`account-edit.html`（添加/编辑/图标）、`import.html`（导入与冲突）、`settings.html`（设置与隐私）、`backup.html`（备份与迁移）、`recycle-lock.html`（回收站与锁屏）、`design-system.html`（Token 与 44 图标）、`prototype.html`（真机交互原型）。 |
+| [design/ui-preview.html](design/ui-preview.html) | **离线 UI 预览总入口（首页）**。双击即可在浏览器无滚动条全屏打开，顶部导航栏可直接切换全部 10 个子页面、深浅色与真机交互原型，**无需安装鸿蒙 APP**。 |
+| `design/pages/*.html` | **按模块拆分的独立页面预览**：`add-groups.html`（添加与分组）、`account-edit.html`（添加/编辑/图标）、`import.html`（导入与冲突）、`settings.html`（设置与隐私）、`cloud-sync.html`（华为云同步）、`backup.html`（备份与迁移）、`recycle-lock.html`（回收站与锁屏）、`design-system.html`（Token 与 44 图标）、`prototype.html`（真机交互原型）。 |
 | `design/assets/` | 公共预览资源（`preview-base.css`、`preview-icons.js`、`preview-common.js`），零外部网络依赖。 |
 | [design/UI_DESIGN.md](design/UI_DESIGN.md) | **当前版本 UI 设计规范文档**。记录色板 Token、字体与圆角规范、全部页面结构、交互状态与 ArkTS 文件映射。 |
 
@@ -37,9 +37,10 @@
 
 - **应用名称**：`知护2FA`（`io.github.zhihuihu.zerokey`，当前版本 `1.1.0`）
 - **平台目标**：纯血鸿蒙 HarmonyOS 5 / 6 / 7（Stage 模型，最低 API 12+）
-- **零联网红线**：绝对禁止申请 `ohos.permission.INTERNET` 或任何网络通信能力；所有密钥与备份仅在本机离线处理。
+- **隐私与零第三方服务器红线**：严禁接入任何自建服务器或第三方网络请求；`ohos.permission.INTERNET` 仅用于华为官方 `@kit.AccountKit` 账号授权与展示当前登录人头像/昵称，所有验证码同步均通过鸿蒙原生「华为云空间 · 云同步服务」完成。
 - **数据与加密兼容红线**：
-  - 沿用现有 HUKS 硬件信封加密（KEK 包裹 DEK）+ ArkData RDB `S4` 加密库 + AssetStoreKit 重装自动恢复机制；
+  - 沿用现有 HUKS 硬件信封加密（KEK 包裹 DEK）+ ArkData RDB `S4` 加密库（`zerokey_vault.db`）+ AssetStoreKit 重装自动恢复机制；
+  - 华为云同步使用独立加密库 `zhihu_cloud_sync.db`（`SecurityLevel.S2` + `encrypt: true` → `EncryptedVault` 表），兼容「免口令自动同步（`cloud_auto`）」与「独立同步口令端到端加密（`passphrase_e2ee`）」双模式；
   - 不破坏已发布 `.zkbak` 加密备份、明文 `.json`、Aegis、2FAS、Bitwarden、1Password 与 Google Migration 兼容格式。
 - **安全与隐私交互红线**：
   - 全局应用锁（`LockOverlay`）必须覆盖所有页面与弹层；
@@ -63,8 +64,8 @@
 ├── entry/src/main/ets/
 │   ├── theme/AppTheme.ets           # 浅色 / OLED 深色视觉 Token
 │   ├── components/                  # OtpCard / GroupManagerView / LockOverlay / SheetHeader / BrandIconResolver
-│   ├── pages/                       # Index / AccountEditPage / ImportPage / SettingsPage / BackupHubPage / RecycleBinPage
-│   └── services/                    # VaultStore / VaultRepository / HuksKeyService / AuthService / ScanService / TransferService / PersistentAssetStore
+│   ├── pages/                       # Index / AccountEditPage / ImportPage / SettingsPage / CloudSyncPage / BackupHubPage / RecycleBinPage
+│   └── services/                    # VaultStore / VaultRepository / HuksKeyService / AuthService / ScanService / TransferService / PersistentAssetStore / HuaweiAccountService / CloudSyncService
 └── tests/                           # Node.js 核心单元测试
 ```
 
