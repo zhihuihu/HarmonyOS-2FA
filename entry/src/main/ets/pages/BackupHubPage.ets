@@ -96,19 +96,6 @@ struct BackupHubPage {
     } catch {}
   }
 
-  private async authorizeSensitiveAction(title: string, force: boolean = false): Promise<boolean> {
-    const outcome = await this.store.authenticateSensitiveAction(title, force);
-    if (outcome === 'success') {
-      return true;
-    }
-    if (outcome === 'no_credential') {
-      this.toast('请先设置设备解锁方式（锁屏密码、人脸或指纹）');
-    } else if (outcome === 'failed') {
-      this.toast('身份验证未通过');
-    }
-    return false;
-  }
-
   private async buildEncryptedBackupContent(): Promise<string | null> {
     const accounts = this.store.getActiveAccounts();
     if (accounts.length === 0) {
@@ -123,12 +110,6 @@ struct BackupHubPage {
     if (password !== this.backupPasswordConfirm) {
       this.toast('两次输入的备份口令不一致');
       return null;
-    }
-    if (this.store.getSettings().biometricLockEnabled) {
-      const authed = await this.authorizeSensitiveAction('验证身份以创建加密备份', true);
-      if (!authed) {
-        return null;
-      }
     }
     if (this.subPage !== 'create_backup' || this.isVaultLocked) {
       return null;
@@ -223,8 +204,7 @@ struct BackupHubPage {
     this.isBusy = true;
     this.showConfirmExportSheet = false;
     try {
-      const authed = await this.authorizeSensitiveAction('验证身份以导出账号密钥');
-      if (authed && this.subPage === sourcePage && this.sensitiveActionEpoch === epoch && !this.isVaultLocked) {
+      if (this.subPage === sourcePage && this.sensitiveActionEpoch === epoch && !this.isVaultLocked) {
         await this.exportPlaintext(format, epoch, sheetClosedAt);
       }
     } catch {
@@ -280,11 +260,11 @@ struct BackupHubPage {
         this.toast('没有可兼容 Google 迁移协议的账号');
         return;
       }
-      const ok = await this.store.transfer.copyText(encoded.uris.join('\n'), 60);
-      this.toast(ok ? '已复制 Google 迁移链接（60秒后尝试清理）' : '复制失败，请重试');
+      const ok = await this.store.transfer.copyText(encoded.uris.join('\n'));
+      this.toast(ok ? '已复制 Google 迁移链接' : '复制失败，请重试');
     } else if (format === 'plain_uri') {
-      const ok = await this.store.transfer.copyText(exportUriListText(accounts), 60);
-      this.toast(ok ? '已复制通用明文链接（60秒后尝试清理）' : '复制失败，请重试');
+      const ok = await this.store.transfer.copyText(exportUriListText(accounts));
+      this.toast(ok ? '已复制通用明文链接' : '复制失败，请重试');
     } else if (format === 'aegis_json') {
       this.store.beginExternalSystemFlow();
       try {
@@ -336,7 +316,7 @@ struct BackupHubPage {
         .fontColor(this.palette().textSecondary)
         .width('100%')
 
-      Button(this.store.getSettings().sensitiveAuthEnabled ? '验证身份并继续' : '继续')
+      Button('继续导出')
         .width('100%')
         .height(48)
         .fontSize(15)

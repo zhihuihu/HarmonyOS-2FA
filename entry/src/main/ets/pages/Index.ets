@@ -30,7 +30,6 @@ struct Index {
   @State selectedGroup: string = ALL_GROUP_FILTER;
   @State searchKeyword: string = '';
   @State nowMs: number = Date.now();
-  @State hideCodesByDefault: boolean = false;
 
   @State showAddSheet: boolean = false;
   @State showGroupManagerSheet: boolean = false;
@@ -243,7 +242,6 @@ struct Index {
   private syncFromStore(): void {
     const active = this.store.getActiveAccounts();
     this.accounts = active;
-    this.hideCodesByDefault = this.store.getSettings().hideCodesByDefault;
     const allGroups = this.store.getAllGroups();
     this.customGroups = allGroups;
 
@@ -718,10 +716,8 @@ struct Index {
                     OtpCard({
                       account: acc,
                       nowMs: this.nowMs,
-                      hideByDefault: this.hideCodesByDefault,
                       onCopyRequest: async (code: string, _label: string): Promise<boolean> => {
-                        const clearSec = this.store.getSettings().clipboardAutoClearSeconds;
-                        const ok = await this.store.transfer.copyText(code, clearSec);
+                        const ok = await this.store.transfer.copyText(code);
                         if (!ok) {
                           this.toast('复制失败，请重试');
                         }

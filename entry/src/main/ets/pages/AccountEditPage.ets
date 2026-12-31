@@ -198,37 +198,11 @@ struct AccountEditPage {
     return `${typeText} · ${this.digits} 位 · ${this.period} 秒 · ${this.algorithm}`;
   }
 
-  private async authorizeSensitiveAction(title: string): Promise<boolean> {
-    const outcome = await this.store.authenticateSensitiveAction(title);
-    if (outcome === 'success') {
-      return true;
-    }
-    if (outcome === 'no_credential') {
-      this.toast('请先设置设备解锁方式（锁屏密码、人脸或指纹）');
-    } else if (outcome === 'failed') {
-      this.toast('身份验证未通过');
-    }
-    return false;
-  }
-
-  private async handleRevealExistingSecret(): Promise<void> {
+  private handleRevealExistingSecret(): void {
     if (!this.editingAccount || this.isHandlingSensitiveAction) {
       return;
     }
-    if (this.existingSecretUnlocked) {
-      this.existingSecretUnlocked = false;
-      return;
-    }
-    const epoch = this.sensitiveActionEpoch;
-    this.isHandlingSensitiveAction = true;
-    try {
-      const ok = await this.authorizeSensitiveAction('验证身份以查看原始密钥');
-      if (ok && this.sensitiveActionEpoch === epoch && !this.isVaultLocked) {
-        this.existingSecretUnlocked = true;
-      }
-    } finally {
-      this.isHandlingSensitiveAction = false;
-    }
+    this.existingSecretUnlocked = !this.existingSecretUnlocked;
   }
 
   private async handleSave(): Promise<void> {
@@ -314,8 +288,7 @@ struct AccountEditPage {
     this.showExportConfirmSheet = false;
 
     try {
-      const authed = await this.authorizeSensitiveAction('验证身份以导出账号密钥');
-      if (!authed || this.sensitiveActionEpoch !== epoch || this.isVaultLocked) {
+      if (this.sensitiveActionEpoch !== epoch || this.isVaultLocked) {
         return;
       }
       const uri = buildOtpAuthUri(account);
@@ -337,8 +310,8 @@ struct AccountEditPage {
           this.showQrSheet = true;
         }
       } else {
-        const ok = await this.store.transfer.copyText(uri, 60);
-        this.toast(ok ? '已复制单账号明文链接（60秒后尝试清理）' : '复制失败，请重试');
+        const ok = await this.store.transfer.copyText(uri);
+        this.toast(ok ? '已复制单账号明文链接' : '复制失败，请重试');
       }
     } catch {
       this.toast(kind === 'qr' ? '二维码生成失败' : '复制失败，请重试');
@@ -364,9 +337,7 @@ struct AccountEditPage {
         .backgroundColor(this.palette().warningSoft)
         .borderRadius(12)
 
-      Button(this.store.getSettings().sensitiveAuthEnabled
-        ? '验证身份并继续'
-        : this.pendingExportKind === 'qr' ? '显示二维码' : '复制链接')
+      Button(this.pendingExportKind === 'qr' ? '显示二维码' : '复制链接')
         .width('100%')
         .height(48)
         .fontSize(15)

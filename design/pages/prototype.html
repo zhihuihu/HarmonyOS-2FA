@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script>try{const s=localStorage.getItem('xuanxia-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
-<title>玄匣2FA UI预览 · 真机交互原型</title>
+<script>try{const s=localStorage.getItem('zhihu2fa-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>知护2FA UI预览 · 真机交互原型</title>
 <link rel="stylesheet" href="../assets/preview-base.css">
 </head>
 <body>
 <header id="topbar" class="topbar"></header>
-<main id="stage" class="stage"><div id="stage-canvas" class="stage-canvas"></div></main>
+<main id="stage" class="stage"><div id="stage-canvas" class="stage-canvas proto-layout"></div></main>
 <script src="../assets/preview-icons.js"></script>
 <script src="../assets/preview-common.js"></script>
 <script>
@@ -24,9 +24,7 @@ const proto = {
   frosted: false,
   emptyOverride: false,
   locked: false,
-  hideCodes: false,
   forceUrgent: false,
-  revealedIds: {},
   copiedId: '',
   swipeDemoId: '',
   contextMenuId: '',
@@ -49,9 +47,7 @@ const proto = {
   importShowPaste: false,
   appLockOn: false,
   lockTimeout: 30,
-  sensitiveAuth: true,
-  autoClearClip: true,
-  privacyScreen: true,
+  privacyScreen: false,
   backupSub: 'hub',
   backupEncrypted: true,
   exportFormat: 'google_qr',
@@ -83,12 +79,6 @@ function filteredAccounts() {
 function tapCard(id) {
   const acc = proto.accounts.find((a) => a.id === id);
   if (!acc) return;
-  if (proto.hideCodes && !proto.revealedIds[id]) {
-    proto.revealedIds[id] = true;
-    PreviewShell.rerender();
-    setTimeout(() => { delete proto.revealedIds[id]; PreviewShell.rerender(); }, 10000);
-    return;
-  }
   proto.copiedId = id;
   showToast('已复制 ' + acc.issuer + ' 验证码');
   setTimeout(() => { if (proto.copiedId === id) { proto.copiedId = ''; PreviewShell.rerender(); } }, 1500);
@@ -278,19 +268,11 @@ function renderSheet() {
         '<div class="seg-row">' + [0, 30, 60, 300].map((s) => '<button type="button" class="seg-opt' + (proto.lockTimeout === s ? ' active' : '') + '" onclick="proto.lockTimeout=' + s + ';PreviewShell.rerender()">' + (s === 0 ? '立即' : s < 60 ? s + ' 秒' : (s / 60) + ' 分钟') + '</button>').join('') + '</div>' +
       '</div></div></div>';
   }
-  if (proto.sheet === 'clipboard') {
-    return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box">' +
-      sheetHeader('验证码与剪贴板', '', 'proto.sheet=\'\';PreviewShell.rerender()') +
-      '<div style="display:flex;align-items:center;gap:12px"><div class="row-copy"><div class="row-title">默认隐藏验证码</div><div class="row-sub">以掩码隐藏数字，轻触卡片后临时显示 10 秒</div></div>' + switchUi(proto.hideCodes, 'proto.hideCodes=!proto.hideCodes;proto.revealedIds={};PreviewShell.rerender()') + '</div>' +
-      '<div class="row-div full"></div>' +
-      '<div style="display:flex;align-items:center;gap:12px"><div class="row-copy"><div class="row-title">自动清理剪贴板（30 秒）</div><div class="row-sub">仅在剪贴板仍是本应用写入的验证码时清理</div></div>' + switchUi(proto.autoClearClip, 'proto.autoClearClip=!proto.autoClearClip;PreviewShell.rerender()') + '</div>' +
-    '</div></div>';
-  }
   if (proto.sheet === 'about') {
     return '<div class="sheet-scrim" onclick="if(event.target===this){proto.sheet=\'\';PreviewShell.rerender()}"><div class="sheet-box" style="align-items:center;text-align:center">' +
       '<div style="width:100%;text-align:left">' + sheetHeader('关于', '', 'proto.sheet=\'\';PreviewShell.rerender()') + '</div>' +
       '<div style="width:64px;height:64px;border-radius:16px;overflow:hidden">' + appIconSvg(64) + '</div>' +
-      '<strong style="font-size:18px">玄匣2FA</strong><span style="font-size:12px;color:var(--text-secondary)">版本 1.1.0</span>' +
+      '<strong style="font-size:18px">知护2FA</strong><span style="font-size:12px;color:var(--text-secondary)">版本 1.1.0</span>' +
       '<p style="margin:0;font-size:13px;color:var(--text-secondary);line-height:1.6;padding:0 12px">纯本地两步验证器，无网络权限，所有密钥仅保存在本机。</p>' +
     '</div></div>';
   }
@@ -307,7 +289,7 @@ function renderSheet() {
       sheetHeader(proto.exportFormat === 'google_qr' ? '确认导出迁移码' : '确认导出明文数据', '', 'proto.sheet=\'\';PreviewShell.rerender()') +
       '<div class="warn-box">导出内容包含账号密钥，请勿分享给他人。</div>' +
       '<div style="font-size:13px;color:var(--text-secondary)">所选格式可导出 ' + Math.max(0, proto.accounts.length - 1) + ' 个账号，另有 1 个 Steam 账号不兼容将跳过。</div>' +
-      '<button type="button" class="btn-primary rect" onclick="if(proto.exportFormat===\'google_qr\'){proto.sheet=\'googleQr\';proto.googleQrPage=0;PreviewShell.rerender()}else{proto.sheet=\'\';showToast(\'验证通过，已导出\')}">' + (proto.sensitiveAuth ? '验证身份并继续' : '继续') + '</button>' +
+      '<button type="button" class="btn-primary rect" onclick="if(proto.exportFormat===\'google_qr\'){proto.sheet=\'googleQr\';proto.googleQrPage=0;PreviewShell.rerender()}else{proto.sheet=\'\';showToast(\'已确认并导出\')}">继续导出</button>' +
       '<button type="button" class="btn-subtle" onclick="proto.sheet=\'\';PreviewShell.rerender()">取消</button>' +
     '</div></div>';
   }
@@ -344,7 +326,6 @@ function syncTopControls() {
   ];
   const states = [
     ['空库', proto.emptyOverride, 'proto.emptyOverride=!proto.emptyOverride;proto.route=\'home\';PreviewShell.rerender()'],
-    ['隐藏码', proto.hideCodes, 'proto.hideCodes=!proto.hideCodes;proto.revealedIds={};PreviewShell.rerender()'],
     ['最后5秒', proto.forceUrgent, 'proto.forceUrgent=!proto.forceUrgent;PreviewShell.rerender()'],
     ['应用锁', proto.locked, 'proto.locked=!proto.locked;PreviewShell.rerender()'],
     ['左滑', !!proto.swipeDemoId, 'proto.route=\'home\';proto.swipeDemoId=proto.swipeDemoId?\'\':(proto.accounts[0]?.id||\'\');PreviewShell.rerender()'],
@@ -363,6 +344,8 @@ function syncTopControls() {
 
 PreviewShell.mount({
   pageId: 'prototype',
+  compactFrame: true,
+  maxScale: 0.92,
   sourceFile: '可点击真机交互模拟器 · 实时倒计时',
   customRow2Html: '',
   render(canvas, isDark) {
@@ -397,7 +380,7 @@ PreviewShell.mount({
             : '<div class="scroll-area" onscroll="const f=this.scrollTop>12;if(f!==proto.frosted){proto.frosted=f;this.previousElementSibling.classList.toggle(\'frosted\',f)}" style="padding-bottom:94px"><div class="otp-stack">' +
                 filtered.map((acc) => {
                   const cardHtml = renderOtpCard(acc, {
-                    rem, hidden: proto.hideCodes && !proto.revealedIds[acc.id], revealed: proto.hideCodes && !!proto.revealedIds[acc.id],
+                    rem,
                     copied: proto.copiedId === acc.id, cardClick: 'tapCard(\'' + acc.id + '\')', hotpClick: 'stepHotp(event,\'' + acc.id + '\')'
                   });
                   if (proto.swipeDemoId === acc.id) {
@@ -490,17 +473,13 @@ PreviewShell.mount({
           '<div><span class="sec-label">隐私与安全</span><div class="card">' +
             listRow('lock', '应用锁', '使用设备的解锁方式验证身份', ic('right', 'chev'), { value: proto.appLockOn ? (proto.lockTimeout === 0 ? '立即' : proto.lockTimeout < 60 ? proto.lockTimeout + ' 秒' : (proto.lockTimeout / 60) + ' 分钟') : '未开启', onClick: 'proto.sheet=\'appLock\';PreviewShell.rerender()' }) +
             '<div class="row-div"></div>' +
-            listRow('shield', '敏感操作验证', '查看密钥、二维码或明文导出前验证', switchUi(proto.sensitiveAuth, 'proto.sensitiveAuth=!proto.sensitiveAuth;PreviewShell.rerender()')) +
-            '<div class="row-div"></div>' +
-            listRow('eye', '验证码与剪贴板', '隐藏验证码、清理剪贴板', ic('right', 'chev'), { onClick: 'proto.sheet=\'clipboard\';PreviewShell.rerender()' }) +
-            '<div class="row-div"></div>' +
             listRow('eye-off', '屏幕保护', '开启后禁止截图和录屏', switchUi(proto.privacyScreen, 'proto.privacyScreen=!proto.privacyScreen;PreviewShell.rerender()')) +
           '</div></div>' +
           '<div><span class="sec-label">数据重置</span><div class="card">' +
             listRow('trash', '清空本地数据', '永久删除全部账号、回收站与分组', ic('right', 'chev'), { danger: true, onClick: 'proto.sheet=\'wipe\';PreviewShell.rerender()' }) +
           '</div></div>' +
           '<div><span class="sec-label">关于</span><div class="card">' +
-            listRow('info', '关于玄匣2FA', '版本 1.1.0', ic('right', 'chev'), { onClick: 'proto.sheet=\'about\';PreviewShell.rerender()' }) +
+            listRow('info', '关于知护2FA', '版本 1.1.0', ic('right', 'chev'), { onClick: 'proto.sheet=\'about\';PreviewShell.rerender()' }) +
           '</div></div>' +
         '</div></div>';
     } else if (proto.route === 'backup') {
@@ -601,10 +580,36 @@ PreviewShell.mount({
     }
 
     if (proto.locked) {
-      extraOverlay += '<div class="lock-screen"><div class="app-ico-lg">' + appIconSvg(76) + '</div><h3>玄匣2FA已锁定</h3><button type="button" class="btn-primary" style="width:200px;margin-top:10px" onclick="proto.locked=false;showToast(\'身份验证通过\')">验证身份解锁</button></div>';
+      extraOverlay += '<div class="lock-screen"><div class="app-ico-lg">' + appIconSvg(76) + '</div><h3>知护2FA已锁定</h3><button type="button" class="btn-primary" style="width:200px;margin-top:10px" onclick="proto.locked=false;showToast(\'身份验证通过\')">验证身份解锁</button></div>';
     }
+    const routeMeta = {
+      home: ['验证码首页', 'pages/Index.ets · OtpCard.ets'],
+      edit: [proto.editingId ? '编辑账号' : '手动添加账号', 'pages/AccountEditPage.ets'],
+      import: ['导入备份与确认', 'pages/ImportPage.ets'],
+      settings: ['设置与隐私安全', 'pages/SettingsPage.ets'],
+      backup: ['备份与迁移中心', 'pages/BackupHubPage.ets'],
+      recycle: ['回收站（30 天保留）', 'pages/RecycleBinPage.ets']
+    };
+    const [rName, rFile] = routeMeta[proto.route] || ['知护2FA', 'entry/src/main/ets/'];
+    const inspectorHtml =
+      '<aside class="proto-inspector">' +
+        '<div><h3>真机交互原型 · 当前状态</h3><p style="margin:4px 0 0;font-size:12.5px;color:var(--ws-muted)">顶部导航栏可随时切换页面、调试状态与深浅色主题，左侧手机内所有按钮均可直接点击交互。</p></div>' +
+        '<div class="kv-list">' +
+          '<div class="kv-item"><small>当前路由</small><b>' + escapeHtml(rName) + '</b></div>' +
+          '<div class="kv-item"><small>对应源码</small><b>' + escapeHtml(rFile) + '</b></div>' +
+          '<div class="kv-item"><small>活跃账号 / 分组</small><b>' + proto.accounts.length + ' 账号 · ' + proto.groups.length + ' 分组</b></div>' +
+          '<div class="kv-item"><small>倒计时 / 主题</small><b>' + rem + ' 秒 · ' + (isDark ? 'OLED 深色' : '浅色 Light') + '</b></div>' +
+        '</div>' +
+        '<ul class="tip-list">' +
+          '<li><strong>轻触卡片</strong>：直接复制当前实时验证码，右侧弹出绿色「已复制」状态。</li>' +
+          '<li><strong>上下滚动列表</strong>：顶部标题、搜索框与分组胶囊自动过渡为毛玻璃悬浮态。</li>' +
+          '<li><strong>点击「+ 管理分组」或右下角「+」</strong>：现场体验新建/重命名/删除分组与 44 图标选择。</li>' +
+          '<li><strong>顶部状态开关</strong>：一键模拟空库、最后 5 秒下一码、全局应用锁、左滑与长按菜单。</li>' +
+        '</ul>' +
+      '</aside>';
+
     const toastHtml = proto.toastMsg ? '<div class="proto-toast">' + escapeHtml(proto.toastMsg) + '</div>' : '';
-    canvas.innerHTML = phoneWrap(body, 'interactive-phone' + (isDark ? ' dark' : ''), extraOverlay + renderSheet() + toastHtml);
+    canvas.innerHTML = phoneWrap(body, 'interactive-phone' + (isDark ? ' dark' : ''), extraOverlay + renderSheet() + toastHtml) + inspectorHtml;
   }
 });
 

@@ -1,4 +1,4 @@
-# 玄匣2FA — AI 协作与开发规范
+# 知护2FA — AI 协作与开发规范
 
 本文件为所有在本仓库中工作的 AI 编程助手（Antigravity / Claude Code / Codex / Cursor / Copilot 等）的**最高优先级项目规范**。每次修改代码前必须先阅读并遵守本规范。
 
@@ -35,7 +35,7 @@
 
 ## 2. 项目概览与工程红线
 
-- **应用名称**：`玄匣2FA`（`io.github.zhihuihu.zerokey`，当前版本 `1.1.0`）
+- **应用名称**：`知护2FA`（`io.github.zhihuihu.zerokey`，当前版本 `1.1.0`）
 - **平台目标**：纯血鸿蒙 HarmonyOS 5 / 6 / 7（Stage 模型，最低 API 12+）
 - **零联网红线**：绝对禁止申请 `ohos.permission.INTERNET` 或任何网络通信能力；所有密钥与备份仅在本机离线处理。
 - **数据与加密兼容红线**：
@@ -43,7 +43,8 @@
   - 不破坏已发布 `.zkbak` 加密备份、明文 `.json`、Aegis、2FAS、Bitwarden、1Password 与 Google Migration 兼容格式。
 - **安全与隐私交互红线**：
   - 全局应用锁（`LockOverlay`）必须覆盖所有页面与弹层；
-  - 查看原始密钥、单账号二维码/链接、批量明文迁出均须遵循「风险提示 → 确认 → 系统身份验证（按设置开关）」并在离开/锁屏/切后台时清理内存与二维码；
+  - 单账号二维码/链接与批量明文迁出均须遵循「风险提示 → 用户确认」并在离开/锁屏/切后台时清理内存与二维码；
+  - 屏幕保护（`PRIVACY_WINDOW`）默认关闭，由用户在设置中按需开启；
   - 读取剪贴板使用鸿蒙原生安全控件 `PasteButton`（保持高对比度不透明样式以通过系统安全校验）。
 
 ---
@@ -54,7 +55,7 @@
 ├── AGENTS.md                        # AI 协作规范与 UI 审核门禁（唯一规则真源）
 ├── CLAUDE.md / GEMINI.md            # 各 AI 客户端自动加载入口（指向 AGENTS.md）
 ├── design/
-│   ├── UI_DESIGN.md                 # 当前 APP（玄匣2FA）最新 UI 设计文档
+│   ├── UI_DESIGN.md                 # 当前 APP（知护2FA）最新 UI 设计文档
 │   ├── ui-preview.html              # 离线 UI 预览入口（1. 首页与状态）
 │   ├── pages/                       # 按模块拆分的 8 个独立 HTML 预览页与交互原型
 │   └── assets/                      # 预览页公共样式、45 枚内嵌矢量图标与自适应缩放外壳

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script>try{const s=localStorage.getItem('xuanxia-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
-<title>玄匣2FA UI预览 · 6. 备份与迁移</title>
+<script>try{const s=localStorage.getItem('zhihu2fa-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>知护2FA UI预览 · 6. 备份与迁移</title>
 <link rel="stylesheet" href="../assets/preview-base.css">
 </head>
 <body>
@@ -65,7 +65,7 @@ PreviewShell.mount({
       canvas.innerHTML =
         fig(f1, '01 · 备份与迁移中心', '创建备份、导入备份、导出到其他验证器 3 入口') +
         fig(f2, '02 · 创建加密备份', '至少 8 位双口令校验，支持保存 .zkbak 或复制文本') +
-        fig(f3, '03 · 创建明文备份', '清晰橙色风险警示，写出前走统一确认与验身');
+        fig(f3, '03 · 创建明文备份', '清晰橙色风险警示，写出前经二次确认');
     } else {
       const exportList =
         subHeader('导出到其他验证器') +
@@ -88,7 +88,7 @@ PreviewShell.mount({
           sheetHeader('确认导出迁移码') +
           '<div class="warn-box">导出内容包含账号密钥，请勿分享给他人。</div>' +
           '<div style="font-size:13px;color:var(--text-secondary)">所选格式可导出 8 个账号，另有 1 个 Steam 账号不兼容将跳过。</div>' +
-          '<button type="button" class="btn-primary rect">验证身份并继续</button>' +
+          '<button type="button" class="btn-primary rect">继续导出</button>' +
           '<button type="button" class="btn-subtle">取消</button>' +
         '</div></div>'
       );
@@ -110,7 +110,7 @@ PreviewShell.mount({
 
       canvas.innerHTML =
         fig(f4, '04 · 导出到其他验证器', 'Google 迁移码/文本、通用明文链接、Aegis JSON') +
-        fig(f5, '05 · 明文迁出风险确认', '自动计算可导出与不兼容数量，验身后才生成') +
+        fig(f5, '05 · 明文迁出风险确认', '自动计算可导出与不兼容数量，用户确认后输出') +
         fig(f6, '06 · Google 迁移码分批预览', '支持多张翻页，退出/锁屏/切后台自动销毁');
     }
   }

@@ -4,7 +4,6 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
 import type { OtpAccount, OtpEntryInput } from '@zerokey/core';
-import type { AuthOutcome } from './AuthService';
 import { AuthService } from './AuthService';
 import { HuksKeyService } from './HuksKeyService';
 import { NativeCryptoProvider } from './NativeCryptoProvider';
@@ -22,11 +21,8 @@ export type VaultLoadState = 'loading' | 'ready' | 'error';
 
 export interface AppSettings {
   biometricLockEnabled: boolean;
-  sensitiveAuthEnabled: boolean;
   lockTimeoutSeconds: number;
   privacyModeEnabled: boolean;
-  hideCodesByDefault: boolean;
-  clipboardAutoClearSeconds: number;
 }
 
 export interface InMemoryImportSession {
@@ -37,11 +33,8 @@ export interface InMemoryImportSession {
 
 const DEFAULT_SETTINGS: AppSettings = {
   biometricLockEnabled: false,
-  sensitiveAuthEnabled: true,
   lockTimeoutSeconds: 60,
-  privacyModeEnabled: true,
-  hideCodesByDefault: false,
-  clipboardAutoClearSeconds: 30
+  privacyModeEnabled: false
 };
 
 /**
@@ -63,11 +56,8 @@ export class VaultStore {
   private mainWindow: window.Window | null = null;
   private settings: AppSettings = {
     biometricLockEnabled: DEFAULT_SETTINGS.biometricLockEnabled,
-    sensitiveAuthEnabled: DEFAULT_SETTINGS.sensitiveAuthEnabled,
     lockTimeoutSeconds: DEFAULT_SETTINGS.lockTimeoutSeconds,
-    privacyModeEnabled: DEFAULT_SETTINGS.privacyModeEnabled,
-    hideCodesByDefault: DEFAULT_SETTINGS.hideCodesByDefault,
-    clipboardAutoClearSeconds: DEFAULT_SETTINGS.clipboardAutoClearSeconds
+    privacyModeEnabled: DEFAULT_SETTINGS.privacyModeEnabled
   };
   private accounts: OtpAccount[] = [];
   private trashAccounts: OtpAccount[] = [];
@@ -114,7 +104,6 @@ export class VaultStore {
     }
     AppStorage.setOrCreate<string>('vaultLoadState', 'loading');
     AppStorage.setOrCreate<string>('vaultLoadError', '');
-    AppStorage.setOrCreate<number>('hideSessionEpoch', 0);
     AppStorage.setOrCreate<number>('sensitiveClearEpoch', 0);
 
     try {
@@ -184,28 +173,6 @@ export class VaultStore {
     }, 600);
   }
 
-  async authenticateSensitiveAction(title: string, force: boolean = false): Promise<AuthOutcome> {
-    if (AppStorage.get<boolean>('isVaultLocked')) {
-      return 'cancelled';
-    }
-    if (!force && !this.settings.sensitiveAuthEnabled) {
-      return 'success';
-    }
-    this.beginExternalSystemFlow();
-    try {
-      return await this.auth.authenticateDetailed(title);
-    } catch {
-      return 'failed';
-    } finally {
-      this.endExternalSystemFlow();
-    }
-  }
-
-  private bumpHideEpoch(): void {
-    const cur = AppStorage.get<number>('hideSessionEpoch') || 0;
-    AppStorage.setOrCreate<number>('hideSessionEpoch', cur + 1);
-  }
-
   private bumpSensitiveClearEpoch(): void {
     const cur = AppStorage.get<number>('sensitiveClearEpoch') || 0;
     AppStorage.setOrCreate<number>('sensitiveClearEpoch', cur + 1);
@@ -214,7 +181,6 @@ export class VaultStore {
   onEnterBackground(): void {
     this.backgroundAtMs = Date.now();
     AppStorage.setOrCreate<boolean>('isBackgroundBlur', true);
-    this.bumpHideEpoch();
     if (!this.externalSystemFlowActive) {
       this.bumpSensitiveClearEpoch();
     }
@@ -229,7 +195,6 @@ export class VaultStore {
     if (this.backgroundAtMs > 0 && elapsedSec >= this.settings.lockTimeoutSeconds) {
       this.huks.clearMemoryCache();
       this.clearImportSession();
-      this.bumpHideEpoch();
       this.bumpSensitiveClearEpoch();
       this.lockCycleEpoch++;
       AppStorage.setOrCreate<boolean>('isVaultLocked', true);
@@ -275,11 +240,8 @@ export class VaultStore {
   getSettings(): AppSettings {
     return {
       biometricLockEnabled: this.settings.biometricLockEnabled,
-      sensitiveAuthEnabled: this.settings.sensitiveAuthEnabled,
       lockTimeoutSeconds: this.settings.lockTimeoutSeconds,
-      privacyModeEnabled: this.settings.privacyModeEnabled,
-      hideCodesByDefault: this.settings.hideCodesByDefault,
-      clipboardAutoClearSeconds: this.settings.clipboardAutoClearSeconds
+      privacyModeEnabled: this.settings.privacyModeEnabled
     };
   }
 
@@ -287,19 +249,12 @@ export class VaultStore {
     if (this.context) {
       const pref = await preferences.getPreferences(this.context, SETTINGS_PREF);
       await pref.put('biometricLockEnabled', next.biometricLockEnabled);
-      await pref.put('sensitiveAuthEnabled', next.sensitiveAuthEnabled);
       await pref.put('lockTimeoutSeconds', next.lockTimeoutSeconds);
       await pref.put('privacyModeEnabled', next.privacyModeEnabled);
-      await pref.put('hideCodesByDefault', next.hideCodesByDefault);
-      await pref.put('clipboardAutoClearSeconds', next.clipboardAutoClearSeconds);
       await pref.flush();
     }
-    const hideChanged = this.settings.hideCodesByDefault !== next.hideCodesByDefault;
     this.settings = next;
     this.applyWindowPrivacyMode(next.privacyModeEnabled);
-    if (hideChanged) {
-      this.bumpHideEpoch();
-    }
     this.bumpVaultRevision();
   }
 
@@ -310,11 +265,8 @@ export class VaultStore {
     const pref = await preferences.getPreferences(this.context, SETTINGS_PREF);
     this.settings = {
       biometricLockEnabled: (await pref.get('biometricLockEnabled', DEFAULT_SETTINGS.biometricLockEnabled)) as boolean,
-      sensitiveAuthEnabled: (await pref.get('sensitiveAuthEnabled', DEFAULT_SETTINGS.sensitiveAuthEnabled)) !== false,
       lockTimeoutSeconds: (await pref.get('lockTimeoutSeconds', DEFAULT_SETTINGS.lockTimeoutSeconds)) as number,
-      privacyModeEnabled: (await pref.get('privacyModeEnabled', DEFAULT_SETTINGS.privacyModeEnabled)) as boolean,
-      hideCodesByDefault: (await pref.get('hideCodesByDefault', DEFAULT_SETTINGS.hideCodesByDefault)) as boolean,
-      clipboardAutoClearSeconds: (await pref.get('clipboardAutoClearSeconds', DEFAULT_SETTINGS.clipboardAutoClearSeconds)) as number
+      privacyModeEnabled: (await pref.get('privacyModeEnabled', DEFAULT_SETTINGS.privacyModeEnabled)) as boolean
     };
     this.applyWindowPrivacyMode(this.settings.privacyModeEnabled);
     const rawGroups = (await pref.get(KEY_CUSTOM_GROUPS, '[]')) as string;
@@ -619,11 +571,8 @@ export class VaultStore {
 
     this.settings = {
       biometricLockEnabled: DEFAULT_SETTINGS.biometricLockEnabled,
-      sensitiveAuthEnabled: DEFAULT_SETTINGS.sensitiveAuthEnabled,
       lockTimeoutSeconds: DEFAULT_SETTINGS.lockTimeoutSeconds,
-      privacyModeEnabled: DEFAULT_SETTINGS.privacyModeEnabled,
-      hideCodesByDefault: DEFAULT_SETTINGS.hideCodesByDefault,
-      clipboardAutoClearSeconds: DEFAULT_SETTINGS.clipboardAutoClearSeconds
+      privacyModeEnabled: DEFAULT_SETTINGS.privacyModeEnabled
     };
     this.applyWindowPrivacyMode(this.settings.privacyModeEnabled);
 
@@ -637,7 +586,6 @@ export class VaultStore {
     AppStorage.setOrCreate<boolean>('isVaultLocked', false);
     AppStorage.setOrCreate<string>('vaultLoadState', 'ready');
     AppStorage.setOrCreate<string>('vaultLoadError', '');
-    this.bumpHideEpoch();
     this.bumpSensitiveClearEpoch();
     this.bumpVaultRevision();
   }

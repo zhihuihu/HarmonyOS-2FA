@@ -62,7 +62,7 @@ window.phoneWrap = function (inner, cls = '', overlay = '') {
   return '<div class="phone ' + cls + '">' + sysBar() + '<div class="screen-body">' + inner + '</div>' + overlay + '<div class="gesture-bar"></div></div>';
 };
 window.fig = function (markup, title, desc) {
-  return '<div class="frame-card">' + markup + '<div class="frame-caption"><strong>' + escapeHtml(title) + '</strong>' + escapeHtml(desc) + '</div></div>';
+  return '<div class="frame-card">' + markup + '<div class="frame-caption"><strong>' + escapeHtml(title) + '</strong><span>' + escapeHtml(desc) + '</span></div></div>';
 };
 window.subHeader = function (title, backAction = '') {
   return '<div class="top-bar sub"><button type="button" class="circle-btn" ' + (backAction ? 'onclick="' + backAction + '"' : '') + ' aria-label="返回">' + ic('back') + '</button><div class="title-sub">' + escapeHtml(title) + '</div></div>';
@@ -182,8 +182,8 @@ window.PreviewShell = (function () {
     const meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) meta.content = mode === 'system' ? 'light dark' : mode;
     try {
-      if (mode === 'system') localStorage.removeItem('xuanxia-ui-color-scheme');
-      else localStorage.setItem('xuanxia-ui-color-scheme', mode);
+      if (mode === 'system') localStorage.removeItem('zhihu2fa-ui-color-scheme');
+      else localStorage.setItem('zhihu2fa-ui-color-scheme', mode);
     } catch {}
     ['light', 'dark', 'system'].forEach((k) => {
       const btn = document.getElementById('theme-' + k);
@@ -193,16 +193,17 @@ window.PreviewShell = (function () {
   }
 
   function fitStage() {
-    const stage = document.getElementById('stage');
+    const frame = document.getElementById('stage-frame') || document.getElementById('stage');
     const canvas = document.getElementById('stage-canvas');
-    if (!stage || !canvas) return;
+    if (!frame || !canvas) return;
     canvas.style.transform = 'none';
     const w = canvas.scrollWidth || canvas.offsetWidth;
     const h = canvas.scrollHeight || canvas.offsetHeight;
     if (!w || !h) return;
-    const availW = Math.max(120, stage.clientWidth - 28);
-    const availH = Math.max(120, stage.clientHeight - 16);
-    const scale = Math.min(1, availW / w, availH / h);
+    const availW = Math.max(120, frame.clientWidth - 40);
+    const availH = Math.max(120, frame.clientHeight - 28);
+    const maxCap = config && config.maxScale ? config.maxScale : 0.90;
+    const scale = Math.min(maxCap, availW / w, availH / h);
     canvas.style.transform = 'scale(' + scale.toFixed(4) + ')';
   }
 
@@ -229,7 +230,7 @@ window.PreviewShell = (function () {
     const homeHref = isRoot ? 'ui-preview.html' : '../ui-preview.html';
 
     try {
-      const saved = localStorage.getItem('xuanxia-ui-color-scheme');
+      const saved = localStorage.getItem('zhihu2fa-ui-color-scheme');
       if (saved === 'light' || saved === 'dark') themeMode = saved;
     } catch {}
 
@@ -252,10 +253,10 @@ window.PreviewShell = (function () {
 
     const headerEl = document.getElementById('topbar');
     headerEl.innerHTML =
-      '<div class="topbar-row1">' +
+      '<div class="topbar-row1-wrap"><div class="topbar-row1">' +
         '<a class="brand-compact" href="' + homeHref + '">' +
           '<span class="app-logo">' + appIconSvg(26) + '</span>' +
-          '<strong>玄匣2FA</strong><span class="ver">v1.1.0</span>' +
+          '<strong>知护2FA</strong><span class="ver">v1.1.0</span>' +
         '</a>' +
         '<nav class="page-tabs" aria-label="页面切换">' + navLinks + '</nav>' +
         '<div class="seg" role="group" aria-label="主题切换">' +
@@ -263,11 +264,22 @@ window.PreviewShell = (function () {
           '<button id="theme-dark" type="button" onclick="PreviewShell.setTheme(\'dark\')">深色</button>' +
           '<button id="theme-system" type="button" onclick="PreviewShell.setTheme(\'system\')">系统</button>' +
         '</div>' +
-      '</div>' +
-      '<div class="topbar-row2">' +
+      '</div></div>' +
+      '<div class="topbar-row2-wrap"><div class="topbar-row2">' +
         '<div id="sub-controls" class="sub-controls">' + row2Inner + '</div>' +
         (pageConfig.sourceFile ? '<span class="file-chip">' + escapeHtml(pageConfig.sourceFile) + '</span>' : '') +
-      '</div>';
+      '</div></div>';
+
+    // Automatically wrap #stage-canvas inside bounded .stage-frame if not already wrapped
+    const stageEl = document.getElementById('stage');
+    const canvasEl = document.getElementById('stage-canvas');
+    if (stageEl && canvasEl && !document.getElementById('stage-frame')) {
+      const frame = document.createElement('div');
+      frame.id = 'stage-frame';
+      frame.className = 'stage-frame' + (pageConfig.compactFrame ? ' compact-frame' : '');
+      stageEl.appendChild(frame);
+      frame.appendChild(canvasEl);
+    }
 
     window.addEventListener('resize', fitStage);
     if (window.matchMedia) {

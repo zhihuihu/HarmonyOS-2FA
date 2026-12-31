@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script>try{const s=localStorage.getItem('xuanxia-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
-<title>玄匣2FA UI预览 · 1. 首页与状态</title>
+<script>try{const s=localStorage.getItem('zhihu2fa-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>知护2FA UI预览 · 1. 首页与状态</title>
 <link rel="stylesheet" href="assets/preview-base.css">
 </head>
 <body>
@@ -44,7 +44,7 @@ PreviewShell.mount({
         '<div class="scroll-area"><div class="otp-stack">' +
           renderOtpCard(A[0], { rem: 19, copied: true }) +
           renderOtpCard(A[5], { rem: 4 }) +
-          renderOtpCard(A[1], { rem: 19, hidden: true }) +
+          renderOtpCard(A[2], { rem: 19 }) +
           renderOtpCard(A[6]) +
           renderOtpCard(A[7], { rem: 9 }) +
         '</div></div>' +
@@ -65,7 +65,7 @@ PreviewShell.mount({
 
       canvas.innerHTML =
         fig(f1, '01 · 首页（当前主题）', '36vp 图标、28vp 环形倒计时、27fp 等宽码与 FAB') +
-        fig(f2, '02 · 对照主题（毛玻璃 + 状态）', '已复制、最后 5 秒下一码、隐藏查看、HOTP 与撤销条') +
+        fig(f2, '02 · 对照主题（毛玻璃 + 状态）', '已复制、最后 5 秒下一码、Steam、HOTP 与撤销条') +
         fig(f3, '03 · 加载异常恢复态', '区分真实空库与读库失败，提供安全重试入口');
     } else {
       const f4 = phoneWrap(

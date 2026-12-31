@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<script>try{const s=localStorage.getItem('xuanxia-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
-<title>玄匣2FA UI预览 · 3. 手动添加、编辑与图标</title>
+<script>try{const s=localStorage.getItem('zhihu2fa-ui-color-scheme');if(s==='light'||s==='dark')document.querySelector('meta[name="color-scheme"]').content=s;}catch{}</script>
+<title>知护2FA UI预览 · 3. 手动添加、编辑与图标</title>
 <link rel="stylesheet" href="../assets/preview-base.css">
 </head>
 <body>
@@ -108,7 +108,7 @@ PreviewShell.mount({
 
       canvas.innerHTML =
         fig(f1, '01 · 手动添加账号', '原生 PasteButton 粘贴胶囊与外置一键分组选择器') +
-        fig(f2, '02 · 编辑账号（展开高级项）', '密钥遮盖需验身查看，底部附单账号二维码/链接') +
+        fig(f2, '02 · 编辑账号（展开高级项）', '密钥默认遮盖点击可查看，底部附单账号二维码/链接') +
         fig(f3, '03 · 44 品牌图标选择器', '4 列网格 + 关键词搜索 + 恢复自动匹配');
     } else {
       const f4 = phoneWrap(
@@ -117,7 +117,7 @@ PreviewShell.mount({
         '<div class="sheet-scrim"><div class="sheet-box">' +
           sheetHeader('确认展示账号二维码') +
           '<div class="warn-box">导出内容包含账号密钥，请勿分享给他人。</div>' +
-          '<button type="button" class="btn-primary">验证身份并继续</button>' +
+          '<button type="button" class="btn-primary">显示二维码</button>' +
           '<button type="button" class="btn-subtle">取消</button>' +
         '</div></div>'
       );
@@ -134,7 +134,7 @@ PreviewShell.mount({
       );
 
       canvas.innerHTML =
-        fig(f4, '04 · 单账号明文风险确认', '先警示密钥风险，再通过系统生物识别/口令验身') +
+        fig(f4, '04 · 单账号明文风险确认', '先警示密钥风险，用户确认后直接展示二维码') +
         fig(f5, '05 · 单账号二维码安全预览', '白底防反色扫描，切后台/锁屏自动销毁内存');
     }
   }

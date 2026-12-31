@@ -30,7 +30,6 @@ struct SettingsPage {
   @State groupCount: number = this.store.getAllGroups().length;
   @State showGroupManagerSheet: boolean = false;
   @State showAppLockSheet: boolean = false;
-  @State showCodeClipboardSheet: boolean = false;
   @State showAboutSheet: boolean = false;
   @State showWipeConfirmSheet: boolean = false;
   @State isWiping: boolean = false;
@@ -52,10 +51,6 @@ struct SettingsPage {
     }
     if (this.showAppLockSheet) {
       this.showAppLockSheet = false;
-      return true;
-    }
-    if (this.showCodeClipboardSheet) {
-      this.showCodeClipboardSheet = false;
       return true;
     }
     if (this.showAboutSheet) {
@@ -305,57 +300,6 @@ struct SettingsPage {
   }
 
   @Builder
-  CodeClipboardSheet() {
-    Column({ space: 16 }) {
-      SheetHeader({ title: '验证码与剪贴板', onClose: () => { this.showCodeClipboardSheet = false; } })
-
-      Row() {
-        Column({ space: 2 }) {
-          Text('默认隐藏验证码').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-          Text('以掩码隐藏数字，轻触卡片后临时显示 10 秒').fontSize(12).fontColor(this.palette().textSecondary)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-
-        Toggle({ type: ToggleType.Switch, isOn: this.settings.hideCodesByDefault })
-          .selectedColor(this.palette().primary)
-          .enabled(!this.isSavingSettings)
-          .onChange(async (isOn: boolean) => {
-            triggerSoftHaptic();
-            const next = this.store.getSettings();
-            next.hideCodesByDefault = isOn;
-            await this.saveSettings(next);
-          })
-      }
-      .width('100%')
-
-      Divider().strokeWidth(0.5).color(this.palette().divider)
-
-      Row() {
-        Column({ space: 2 }) {
-          Text('自动清理剪贴板（30 秒）').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-          Text('仅在剪贴板仍是本应用写入的验证码时清理').fontSize(12).fontColor(this.palette().textSecondary)
-        }
-        .alignItems(HorizontalAlign.Start)
-        .layoutWeight(1)
-
-        Toggle({ type: ToggleType.Switch, isOn: this.settings.clipboardAutoClearSeconds > 0 })
-          .selectedColor(this.palette().primary)
-          .enabled(!this.isSavingSettings)
-          .onChange(async (isOn: boolean) => {
-            triggerSoftHaptic();
-            const next = this.store.getSettings();
-            next.clipboardAutoClearSeconds = isOn ? 30 : 0;
-            await this.saveSettings(next);
-          })
-      }
-      .width('100%')
-    }
-    .width('100%')
-    .padding({ left: 20, right: 20, top: 14, bottom: this.safeBottomVp + 24 })
-  }
-
-  @Builder
   AboutSheet() {
     Column({ space: 10 }) {
       SheetHeader({ title: '关于', onClose: () => { this.showAboutSheet = false; } })
@@ -366,7 +310,7 @@ struct SettingsPage {
         .borderRadius(16)
         .margin({ top: 4 })
 
-      Text('玄匣2FA')
+      Text('知护2FA')
         .fontSize(18)
         .fontWeight(FontWeight.Bold)
         .fontColor(this.palette().textPrimary)
@@ -540,56 +484,6 @@ struct SettingsPage {
                 Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
 
                 Row({ space: 14 }) {
-                  SymbolGlyph($r('sys.symbol.key_shield_fill'))
-                    .fontSize(20)
-                    .fontColor([this.palette().textPrimary])
-                    .width(24)
-                  Column({ space: 2 }) {
-                    Text('敏感操作验证').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-                    Text('查看密钥、二维码或明文导出前验证')
-                      .fontSize(12).fontColor(this.palette().textSecondary)
-                  }
-                  .alignItems(HorizontalAlign.Start)
-                  .layoutWeight(1)
-                  Toggle({ type: ToggleType.Switch, isOn: this.settings.sensitiveAuthEnabled })
-                    .selectedColor(this.palette().primary)
-                    .accessibilityText('敏感操作验证')
-                    .enabled(!this.isSavingSettings)
-                    .onChange(async (isOn: boolean) => {
-                      const next = this.store.getSettings();
-                      next.sensitiveAuthEnabled = isOn;
-                      if (await this.saveSettings(next)) {
-                        triggerSoftHaptic();
-                      }
-                    })
-                }
-                .width('100%')
-                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
-
-                Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
-
-                Row({ space: 14 }) {
-                  SymbolGlyph($r('sys.symbol.eye'))
-                    .fontSize(20)
-                    .fontColor([this.palette().textPrimary])
-                    .width(24)
-                  Column({ space: 2 }) {
-                    Text('验证码与剪贴板').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
-                    Text('隐藏验证码、清理剪贴板').fontSize(12).fontColor(this.palette().textSecondary)
-                  }
-                  .alignItems(HorizontalAlign.Start)
-                  .layoutWeight(1)
-                  SymbolGlyph($r('sys.symbol.chevron_right')).fontSize(16).fontColor([this.palette().textTertiary])
-                }
-                .width('100%')
-                .padding({ left: 16, right: 14, top: 14, bottom: 14 })
-                .onClick(() => { this.showCodeClipboardSheet = true; })
-                .bindSheet($$this.showCodeClipboardSheet, this.CodeClipboardSheet(),
-                  contentSheetOptions(this.palette().cardBg))
-
-                Divider().strokeWidth(0.5).color(this.palette().divider).margin({ left: 54, right: 14 })
-
-                Row({ space: 14 }) {
                   SymbolGlyph($r('sys.symbol.eye_slash'))
                     .fontSize(20)
                     .fontColor([this.palette().textPrimary])
@@ -661,7 +555,7 @@ struct SettingsPage {
                   .fontColor([this.palette().textPrimary])
                   .width(24)
                 Column({ space: 2 }) {
-                  Text('关于玄匣2FA').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
+                  Text('关于知护2FA').fontSize(15).fontWeight(FontWeight.Medium).fontColor(this.palette().textPrimary)
                   Text(`版本 ${this.appVersionName}`).fontSize(12).fontColor(this.palette().textSecondary)
                 }
                 .alignItems(HorizontalAlign.Start)

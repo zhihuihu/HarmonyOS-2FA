@@ -6,18 +6,15 @@ import { resolveBrandIconResource } from './BrandIconResolver';
 
 /**
  * Compact OTP account card.
- * Tap to copy (or reveal when masked); swipe left or long-press for actions.
+ * Tap to copy; swipe left or long-press for actions.
  */
 @Component
 export struct OtpCard {
   @StorageLink('isDarkMode') isDarkMode: boolean = false;
-  @StorageLink('hideSessionEpoch') @Watch('onHideEpochChanged') hideSessionEpoch: number = 0;
 
   @Prop account: OtpAccount;
   @Prop @Watch('onNowMsChanged') nowMs: number = Date.now();
-  @Prop hideByDefault: boolean = false;
 
-  @State private revealed: boolean = false;
   @State private justCopied: boolean = false;
   @State private justRotated: boolean = false;
   @State private codeSlideX: number = 0;
@@ -26,7 +23,6 @@ export struct OtpCard {
   @State private copyBounceTrigger: number = 0;
   @State private hotpBounceTrigger: number = 0;
 
-  private revealTimerId: number = -1;
   private copyTimerId: number = -1;
   private rotateTimerId: number = -1;
   private rotateAnimFrameId: number = -1;
@@ -46,10 +42,6 @@ export struct OtpCard {
     this.clearTimers();
   }
 
-  onHideEpochChanged(): void {
-    this.clearReveal();
-  }
-
   onNowMsChanged(): void {
     const snap = this.getSnapshot();
     if (this.lastTrackedAccountId !== this.account.id) {
@@ -59,9 +51,7 @@ export struct OtpCard {
     }
     if (this.lastTrackedCode.length > 0 && snap.code !== this.lastTrackedCode) {
       this.lastTrackedCode = snap.code;
-      if (!this.isHidden()) {
-        this.triggerCodeHandoverMotion();
-      }
+      this.triggerCodeHandoverMotion();
     } else if (this.lastTrackedCode.length === 0) {
       this.lastTrackedCode = snap.code;
     }
@@ -98,10 +88,6 @@ export struct OtpCard {
   }
 
   private clearTimers(): void {
-    if (this.revealTimerId !== -1) {
-      clearTimeout(this.revealTimerId);
-      this.revealTimerId = -1;
-    }
     if (this.copyTimerId !== -1) {
       clearTimeout(this.copyTimerId);
       this.copyTimerId = -1;
@@ -114,14 +100,6 @@ export struct OtpCard {
       clearTimeout(this.rotateAnimFrameId);
       this.rotateAnimFrameId = -1;
     }
-  }
-
-  private clearReveal(): void {
-    if (this.revealTimerId !== -1) {
-      clearTimeout(this.revealTimerId);
-      this.revealTimerId = -1;
-    }
-    this.revealed = false;
   }
 
   private palette(): ThemePalette {
@@ -142,20 +120,6 @@ export struct OtpCard {
 
   private getSnapshot(): OtpCodeSnapshot {
     return generateOtpSnapshot(this.account, this.nowMs);
-  }
-
-  private isHidden(): boolean {
-    return this.hideByDefault && !this.revealed;
-  }
-
-  private getMaskedCode(): string {
-    if (this.account.type === 'STEAM' || this.account.digits === 5) {
-      return '• • • • •';
-    }
-    if (this.account.digits === 8) {
-      return '••••  ••••';
-    }
-    return '•••  •••';
   }
 
   private getSpacedCode(): string {
@@ -194,9 +158,6 @@ export struct OtpCard {
 
   private getMainCodeColor(): string {
     const p = this.palette();
-    if (this.isHidden()) {
-      return p.textPrimary;
-    }
     if (this.justRotated) {
       return p.primary;
     }
@@ -207,17 +168,6 @@ export struct OtpCard {
   }
 
   private handleCardTap(): void {
-    if (this.isHidden()) {
-      this.revealed = true;
-      if (this.revealTimerId !== -1) {
-        clearTimeout(this.revealTimerId);
-      }
-      this.revealTimerId = setTimeout(() => {
-        this.revealed = false;
-        this.revealTimerId = -1;
-      }, 10000);
-      return;
-    }
     this.handleCopy();
   }
 
@@ -307,26 +257,24 @@ export struct OtpCard {
         .layoutWeight(1)
 
         if (this.account.type === 'HOTP') {
-          if (!this.isHidden()) {
-            Button({ type: ButtonType.Circle }) {
-              SymbolGlyph($r('sys.symbol.arrow_clockwise'))
-                .fontSize(15)
-                .fontColor([this.palette().primary])
-                .symbolEffect(
-                  new BounceSymbolEffect(EffectScope.WHOLE, EffectDirection.UP),
-                  this.hotpBounceTrigger
-                )
-            }
-            .width(32)
-            .height(32)
-            .backgroundColor(this.palette().primarySoft)
-            .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
-            .enabled(!this.hotpStepping)
-            .accessibilityText(`生成下一码，${this.account.issuer || this.account.accountName}`)
-            .onClick(() => {
-              this.handleHotpNext();
-            })
+          Button({ type: ButtonType.Circle }) {
+            SymbolGlyph($r('sys.symbol.arrow_clockwise'))
+              .fontSize(15)
+              .fontColor([this.palette().primary])
+              .symbolEffect(
+                new BounceSymbolEffect(EffectScope.WHOLE, EffectDirection.UP),
+                this.hotpBounceTrigger
+              )
           }
+          .width(32)
+          .height(32)
+          .backgroundColor(this.palette().primarySoft)
+          .clickEffect({ level: ClickEffectLevel.LIGHT, scale: 0.9 })
+          .enabled(!this.hotpStepping)
+          .accessibilityText(`生成下一码，${this.account.issuer || this.account.accountName}`)
+          .onClick(() => {
+            this.handleHotpNext();
+          })
         } else {
           Stack({ alignContent: Alignment.Center }) {
             Progress({
@@ -355,18 +303,18 @@ export struct OtpCard {
       .alignItems(VerticalAlign.Center)
 
       Row() {
-        Text(this.isHidden() ? this.getMaskedCode() : this.getSpacedCode())
+        Text(this.getSpacedCode())
           .fontSize(this.account.digits >= 8 ? 23 : 27)
           .fontWeight(FontWeight.Bold)
           .fontColor(this.getMainCodeColor())
-          .opacity(!this.isHidden() && !this.justRotated && this.isImminent() ? 0.78 : 1)
+          .opacity(!this.justRotated && this.isImminent() ? 0.78 : 1)
           .animation({ duration: 420, curve: Curve.EaseOut })
           .letterSpacing(1.4)
           .fontFeature('"tnum" on')
           .translate({ x: this.codeSlideX })
           .scale({ x: this.codeScale, y: this.codeScale, centerX: 0 })
           .contentTransition(
-            this.numericFlipEnabled && !this.isHidden() && this.account.type !== 'STEAM'
+            this.numericFlipEnabled && this.account.type !== 'STEAM'
               ? new NumericTextTransition({ flipDirection: FlipDirection.UP, enableBlur: true })
               : undefined
           )
@@ -395,19 +343,6 @@ export struct OtpCard {
               TransitionEffect.OPACITY
             ).animation({ curve: curves.springMotion() })
           )
-        } else if (this.isHidden()) {
-          Row({ space: 4 }) {
-            SymbolGlyph($r('sys.symbol.eye'))
-              .fontSize(12)
-              .fontColor([this.palette().primary])
-            Text('轻触查看')
-              .fontSize(11)
-              .fontWeight(FontWeight.Medium)
-              .fontColor(this.palette().primary)
-          }
-          .padding({ left: 8, right: 9, top: 3, bottom: 3 })
-          .backgroundColor(this.palette().primarySoft)
-          .borderRadius(11)
         } else if (this.isUrgent()) {
           Row({ space: 5 }) {
             Text('下一码')
@@ -437,10 +372,6 @@ export struct OtpCard {
                 .combine(TransitionEffect.scale({ x: 1.06, y: 1.06 }))
             ).animation({ curve: curves.springMotion(0.36, 0.84) })
           )
-        } else if (this.hideByDefault && this.revealed) {
-          Text('再点复制')
-            .fontSize(11)
-            .fontColor(this.palette().textTertiary)
         }
       }
       .width('100%')
